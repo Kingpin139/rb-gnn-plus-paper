@@ -1,0 +1,81 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.env
+!.env.example
+.venv
+env/
+venv/
+ENV/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Data & models
+/data/
+# Model artifacts (scripts/save_model.py) are large binaries: keep only the docs.
+/artifacts/*
+!/artifacts/README.md
+*.zip
+*.pt
+*.pth
+*.ckpt
+neo4j_data/
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Reproduction scripts live in scripts/reproduce/lib (the generic lib/ rule above would hide them)
+!/scripts/reproduce/lib/
+!/scripts/reproduce/lib/**
+/scripts/reproduce/**/__pycache__/
+
+# Outputs of the reproduction scripts: caches, predictions, trained LightGBM files, results
+/outputs/
+*.npz
+*.npy
+*.pkl
+*.pickle
+*.parquet
+*.csv
+/scripts/reproduce/**/*.txt
+*.so
