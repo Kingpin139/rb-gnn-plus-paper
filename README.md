@@ -6,8 +6,9 @@ by Tanvir Mahtab ([ORCID 0009-0000-7343-7527](https://orcid.org/0009-0000-7343-7
 [![CI](https://github.com/Kingpin139/rb-gnn-plus-paper/actions/workflows/ci.yml/badge.svg)](https://github.com/Kingpin139/rb-gnn-plus-paper/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![DOI](https://img.shields.io/badge/DOI-10.6084%2Fm9.figshare.35536399-blue)](https://doi.org/10.6084/m9.figshare.35536399)
 
-> This is the code repository cited by the paper. It starts from a fresh history and contains the model and pipeline code, the leak-free evaluation tests, and the scripts used for the paper's experiments. The full development history, with every code commit and its original date from 27 November 2026 onward, is kept in [Kingpin139/hybrid-fraud-intelligence](https://github.com/Kingpin139/hybrid-fraud-intelligence). Links marked *TBD* are filled in once the paper is posted.
+> This is the code repository cited by the paper. It starts from a fresh history and contains the model and pipeline code, the leak-free evaluation tests, and the scripts used for the paper's experiments. The full development history, with every code commit and its original date from 27 November 2026 onward, is kept in [Kingpin139/hybrid-fraud-intelligence](https://github.com/Kingpin139/hybrid-fraud-intelligence). The paper is published on Figshare: [10.6084/m9.figshare.35536399](https://doi.org/10.6084/m9.figshare.35536399).
 
 ## What this is
 
@@ -120,8 +121,8 @@ docs/               architecture notes and the earlier project README (docs/READ
   title  = {When Do Temporal Graph Layers Help Financial Fraud Detection? A Leak-Free Empirical Study with RB-GNN+ and Causal LightGBM},
   author = {Mahtab, Tanvir},
   year   = {2027},
-  note   = {DOI: TBD},
-  url    = {TBD}
+  doi    = {10.6084/m9.figshare.35536399},
+  url    = {https://figshare.com/articles/preprint/When_Do_Temporal_Graph_Layers_Help_Financial_Fraud_Detection_A_Leak-Free_Empirical_Study_with_RB-GNN_and_Causal_LightGBM/35536399}
 }
 ```
 

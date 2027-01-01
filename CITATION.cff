@@ -16,3 +16,6 @@ preferred-citation:
     - family-names: Mahtab
       given-names: Tanvir
       orcid: "https://orcid.org/0009-0000-7343-7527"
+  doi: "10.6084/m9.figshare.35536399"
+  url: "https://figshare.com/articles/preprint/When_Do_Temporal_Graph_Layers_Help_Financial_Fraud_Detection_A_Leak-Free_Empirical_Study_with_RB-GNN_and_Causal_LightGBM/35536399"
+  date-released: "2027-01-02"
