@@ -1,0 +1,167 @@
+\begin{thebibliography}{20}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Pozzolo et~al.(2018)Pozzolo, Boracchi, Caelen, Alippi, and
+  Bontempi]{dalpozzolo2018credit}
+Andrea~Dal Pozzolo, Giacomo Boracchi, Olivier Caelen, Cesare Alippi, and
+  Gianluca Bontempi.
+\newblock Credit card fraud detection: A realistic modeling and a novel
+  learning strategy.
+\newblock \emph{IEEE Transactions on Neural Networks and Learning Systems},
+  29\penalty0 (8):\penalty0 3784--3797, 2018.
+
+\bibitem[Ke et~al.(2017)Ke, Meng, Finley, Wang, Chen, Ma, Ye, and
+  Liu]{ke2017lightgbm}
+Guolin Ke, Qi~Meng, Thomas Finley, Taifeng Wang, Wei Chen, Weidong Ma, Qiwei
+  Ye, and Tie-Yan Liu.
+\newblock {LightGBM}: A highly efficient gradient boosting decision tree.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~30, 2017.
+
+\bibitem[Grinsztajn et~al.(2022)Grinsztajn, Oyallon, and
+  Varoquaux]{grinsztajn2022tree}
+L{\'e}o Grinsztajn, Edouard Oyallon, and Ga{\"e}l Varoquaux.
+\newblock Why do tree-based models still outperform deep learning on typical
+  tabular data?
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)
+  Datasets and Benchmarks Track}, volume~35, 2022.
+
+\bibitem[Hamilton et~al.(2017)Hamilton, Ying, and
+  Leskovec]{hamilton2017graphsage}
+William~L. Hamilton, Rex Ying, and Jure Leskovec.
+\newblock Inductive representation learning on large graphs.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~30, 2017.
+
+\bibitem[Veli{\v{c}}kovi{\'c} et~al.(2018)Veli{\v{c}}kovi{\'c}, Cucurull,
+  Casanova, Romero, Li{\`o}, and Bengio]{velickovic2018gat}
+Petar Veli{\v{c}}kovi{\'c}, Guillem Cucurull, Arantxa Casanova, Adriana Romero,
+  Pietro Li{\`o}, and Yoshua Bengio.
+\newblock Graph attention networks.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2018.
+
+\bibitem[Schlichtkrull et~al.(2018)Schlichtkrull, Kipf, Bloem, van~den Berg,
+  Titov, and Welling]{schlichtkrull2018rgcn}
+Michael Schlichtkrull, Thomas~N. Kipf, Peter Bloem, Rianne van~den Berg, Ivan
+  Titov, and Max Welling.
+\newblock Modeling relational data with graph convolutional networks.
+\newblock In \emph{Proceedings of the Extended Semantic Web Conference (ESWC)},
+  volume 10843 of \emph{Lecture Notes in Computer Science}, pages 593--607,
+  2018.
+
+\bibitem[Dou et~al.(2020)Dou, Liu, Sun, Deng, Peng, and Yu]{dou2020caregnn}
+Yingtong Dou, Zhiwei Liu, Li~Sun, Yutong Deng, Hao Peng, and Philip~S. Yu.
+\newblock Enhancing graph neural network-based fraud detectors against
+  camouflaged fraudsters.
+\newblock In \emph{Proceedings of the 29th ACM International Conference on
+  Information and Knowledge Management (CIKM)}, pages 315--324, 2020.
+
+\bibitem[Liu et~al.(2021)Liu, Ao, Qin, Chi, Feng, Yang, and He]{liu2021pcgnn}
+Yang Liu, Xiang Ao, Zidi Qin, Jianfeng Chi, Jinghua Feng, Hao Yang, and Qing
+  He.
+\newblock Pick and choose: A {GNN}-based imbalanced learning approach for fraud
+  detection.
+\newblock In \emph{Proceedings of the Web Conference (WWW)}, pages 3168--3177,
+  2021.
+
+\bibitem[Xiang et~al.(2023)Xiang, Zhu, Cheng, Li, Zhao, Ouyang, Chen, and
+  Zheng]{xiang2023gtan}
+Sheng Xiang, Mingzhi Zhu, Dawei Cheng, Enxia Li, Ruihui Zhao, Yi~Ouyang, Ling
+  Chen, and Yefeng Zheng.
+\newblock Semi-supervised credit card fraud detection via attribute-driven
+  graph representation.
+\newblock In \emph{Proceedings of the AAAI Conference on Artificial
+  Intelligence (AAAI)}, volume~37, pages 14557--14565, 2023.
+
+\bibitem[Sravon and Sarwar(2024)]{sravon2024gnngan}
+Aheer Sravon and Ferdous Sarwar.
+\newblock Fraud detection: A graph theoretical approach using {GNN-GAN} model.
+\newblock In \emph{Proceedings of the International Conference on Industrial
+  Engineering and Operations Management (IEOM Bangladesh)}, 2024.
+\newblock URL \url{https://ieomsociety.org/proceedings/bangladesh2024/105.pdf}.
+
+\bibitem[Xu et~al.(2020)Xu, Ruan, Korpeoglu, Kumar, and Achan]{xu2020tgat}
+Da~Xu, Chuanwei Ruan, Evren Korpeoglu, Sushant Kumar, and Kannan Achan.
+\newblock Inductive representation learning on temporal graphs.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2020.
+
+\bibitem[Rossi et~al.(2020)Rossi, Chamberlain, Frasca, Eynard, Monti, and
+  Bronstein]{rossi2020tgn}
+Emanuele Rossi, Ben Chamberlain, Fabrizio Frasca, Davide Eynard, Federico
+  Monti, and Michael Bronstein.
+\newblock Temporal graph networks for deep learning on dynamic graphs.
+\newblock \emph{arXiv preprint arXiv:2006.10637}, 2020.
+
+\bibitem[Cho et~al.(2014)Cho, van Merri{\"e}nboer, Gulcehre, Bahdanau,
+  Bougares, Schwenk, and Bengio]{cho2014gru}
+Kyunghyun Cho, Bart van Merri{\"e}nboer, Caglar Gulcehre, Dzmitry Bahdanau,
+  Fethi Bougares, Holger Schwenk, and Yoshua Bengio.
+\newblock Learning phrase representations using {RNN} encoder--decoder for
+  statistical machine translation.
+\newblock In \emph{Proceedings of the 2014 Conference on Empirical Methods in
+  Natural Language Processing (EMNLP)}, pages 1724--1734, 2014.
+
+\bibitem[Dizaji et~al.(2026)Dizaji, Tjandra, Hamidi, Huang, and
+  Rabusseau]{dizaji2026tgrab}
+Alireza Dizaji, Benedict~Aaron Tjandra, Mehrab Hamidi, Shenyang Huang, and
+  Guillaume Rabusseau.
+\newblock {T-GRAB}: A synthetic diagnostic benchmark for learning on temporal
+  graphs.
+\newblock In \emph{Proceedings of the 32nd ACM SIGKDD Conference on Knowledge
+  Discovery and Data Mining (KDD '26)}, 2026.
+\newblock arXiv:2507.10183.
+
+\bibitem[Blanu{\v{s}}a et~al.(2024)Blanu{\v{s}}a, Baraja, Anghel, von
+  Niederh{\"a}usern, Altman, Pozidis, and Atasu]{blanusa2024gfp}
+Jovan Blanu{\v{s}}a, Maximo~Cravero Baraja, Andreea Anghel, Luc von
+  Niederh{\"a}usern, Erik Altman, Haralampos Pozidis, and Kubilay Atasu.
+\newblock Graph feature preprocessor: Real-time subgraph-based feature
+  extraction for financial crime detection.
+\newblock In \emph{Proceedings of the 5th ACM International Conference on AI in
+  Finance (ICAIF)}, pages 222--230, 2024.
+\newblock \doi{10.1145/3677052.3698674}.
+
+\bibitem[{IEEE Computational Intelligence Society} and {Vesta
+  Corporation}(2019)]{ieee2019cis}
+{IEEE Computational Intelligence Society} and {Vesta Corporation}.
+\newblock {IEEE-CIS} fraud detection competition dataset.
+\newblock Kaggle, 2019.
+
+\bibitem[Altman et~al.(2023)Altman, Blanu{\v{s}}a, von Niederh{\"a}usern,
+  Egressy, Anghel, and Atasu]{altman2023ibmaml}
+Erik Altman, Jovan Blanu{\v{s}}a, Luc von Niederh{\"a}usern, B{\'e}ni Egressy,
+  Andreea Anghel, and Kubilay Atasu.
+\newblock Realistic synthetic financial transactions for anti-money laundering
+  models.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)
+  Datasets and Benchmarks Track}, volume~36, 2023.
+
+\bibitem[Lopez-Rojas et~al.(2016)Lopez-Rojas, Elmir, and
+  Axelsson]{lopezrojas2016paysim}
+Edgar~Alonso Lopez-Rojas, Ahmad Elmir, and Stefan Axelsson.
+\newblock {PaySim}: A financial mobile money simulator for fraud detection.
+\newblock In \emph{Proceedings of the 28th European Modeling and Simulation
+  Symposium (EMSS)}, pages 249--255, 2016.
+
+\bibitem[Weber et~al.(2019)Weber, Domeniconi, Chen, Weidele, Bellei, Robinson,
+  and Leiserson]{weber2019elliptic}
+Mark Weber, Giacomo Domeniconi, Jie Chen, Daniel Karl~I. Weidele, Claudio
+  Bellei, Tom Robinson, and Charles~E. Leiserson.
+\newblock Anti-money laundering in bitcoin: Experimenting with graph
+  convolutional networks for financial forensics.
+\newblock In \emph{KDD Workshop on Anomaly Detection in Finance (ADF)}, 2019.
+
+\bibitem[Elmougy and Liu(2023)]{elmougy2023ellipticpp}
+Youssef Elmougy and Ling Liu.
+\newblock Demystifying fraudulent transactions and illicit nodes in the bitcoin
+  network for financial forensics.
+\newblock In \emph{Proceedings of the 29th ACM SIGKDD Conference on Knowledge
+  Discovery and Data Mining (KDD)}, pages 3979--3990, 2023.
+
+\end{thebibliography}

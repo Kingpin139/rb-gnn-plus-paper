@@ -1,0 +1,647 @@
+\pdfoutput=1
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[margin=0.82in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{placeins}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\setlength{\emergencystretch}{2em}
+\setlength{\parskip}{3pt}
+
+\definecolor{codebg}{RGB}{247,248,250}
+\definecolor{codeframe}{RGB}{215,220,228}
+\definecolor{codekw}{RGB}{25,75,145}
+\definecolor{codecmt}{RGB}{95,110,125}
+\lstset{
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecmt}\itshape,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  xleftmargin=0.6em,
+  xrightmargin=0.6em,
+  aboveskip=0.6em,
+  belowskip=0.6em
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\textit{When Do Temporal Graph Layers Help Financial Fraud Detection? (RB-GNN+ \& Causal LightGBM)}}
+\fancyhead[R]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\title{\LARGE\bfseries When Do Temporal Graph Layers Help Financial Fraud Detection? A Leak-Free Empirical Study with RB-GNN+ and Causal LightGBM}
+
+\author{
+  \textbf{Tanvir Mahtab}\\
+  Independent Researcher, Dhaka, Bangladesh\\
+  \texttt{tanvir2000139@gmail.com}\\
+  ORCID: \href{https://orcid.org/0009-0000-7343-7527}{0009-0000-7343-7527}\\[0.5em]
+  \small
+  Code: \url{https://github.com/Kingpin139/rb-gnn-plus-paper}\\
+  \small
+  Development History: \url{https://github.com/Kingpin139/hybrid-fraud-intelligence}\\
+  \small
+  Evaluation Harness: \url{https://github.com/Kingpin139/leakfree-fraudeval}\\
+  \small
+  Evaluation Results: \url{https://huggingface.co/Kingpin139/rb-gnn-plus-fraud-detection}
+}
+
+\date{January 2, 2027}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{plain}
+
+\begin{abstract}
+When do temporal graph neural network layers improve real-time financial fraud and anti-money laundering (AML) detection, and when does a strong, strictly causal LightGBM baseline already suffice? Many published GNN gains erode once intra-window temporal leakage, unrealistic 0-day label assumptions, and weak tabular baselines are removed. To answer this question honestly under bank-operational constraints, we study \textbf{RB-GNN+ / Hybrid Fraud Intelligence (HFI)}, a strictly leak-free four-layer architecture: point-in-time causal tabular and money-flow features (Layer~1) feed two parallel base engines in Layer~2---a Stage-1 causal LightGBM (Layer~2a) and a unified $K{=}20$ recency-biased temporal GRU--GNN wave branch (\texttt{TemporalGRUGNN}, Layer~2b)---followed by a validation-shrunk sequential long-range residual booster (\texttt{LongRangeResidualStage}, Layer~3, refining LightGBM logits on periodicity, delayed cause-and-effect, and 2--3 hop links with shrinkage $\alpha \ge 0$ that falls back cleanly to $\alpha{=}0$) and a label-free smooth \texttt{CalmPeriodGuard} (Layer~4). Every benchmark passes automated future-perturbation and label-delay perturbation proofs (Leak Gate~1f) and guard-causality audits (Leak Gate~2) with exact $\max|\Delta| = 0.0$. Evaluated across five chronological domains in bank terms (top-5\% alert-budget frauds caught, overall and calm-period false alarms per 1{,}000 normal transactions, and PR-AUC), our study shows that temporal graph and long-range layers help selectively where fraud erupts in waves or moves through multi-hop chains, while a strong causal LightGBM already saturates steady attribute-rich traffic, and validation-gated fallback keeps PR-AUC neutral on steady domains: (1) on \textbf{S-FFSD} (10 seeds), the full architecture catches \textbf{256.4} frauds in the top 308 alerts vs.\ 252.0 for matched-base K20+Guard and 152.9 for 10-seed causal LightGBM, cuts overall false alarms by 23\% vs.\ matched-base K20+Guard (\textbf{24.65} vs.\ 32.08/1k in 9/10 seeds with 1 tie; 35\% vs.\ cached-base K20+Guard's 38.17/1k; calm-period false alarms tied at \textbf{0.06}/1k vs.\ 0.06/1k matched-base, 0.30/1k cached-base, and 0.00/1k for 10-seed LightGBM, whose overall FA is 22.31/1k), and lifts PR-AUC to \textbf{0.8332} (vs.\ 0.8246 matched-base K20+Guard in 8/10 seeds, 0.8159 cached-base K20+Guard in 10/10 seeds, and 0.6992 for 10-seed causal LightGBM in 8/10 seeds); (2) on \textbf{IBM AML} (3 seeds), against a strong causal LightGBM with 30 past-only 24h money-flow features ($0.7544$ PR-AUC, $1{,}454.0$ frauds), it lifts PR-AUC to \textbf{0.7718} (3/3 seeds, vs.\ $0.7560$ K20+Guard) and catches \textbf{1,457.0} frauds, with the caveat that calm-period false alarms rise from $53.23$ for K20+Guard (and $50.01$ for causal LightGBM) to $62.96$/1k (still below unguarded Old K5's $65.53$/1k); and (3) on \textbf{IEEE-CIS} (3 seeds), \textbf{Elliptic++} (5 seeds), and \textbf{PaySim} (3 seeds, saturated sanity check), the long-range layer auto-disables on validation ($\alpha{=}0$ on 3/3, 4/5, and 3/3 seeds), leaving performance neutral. We also document two instructive negative results that were not adopted: short-vs-long account-history contrast features and a dual-branch neural encoder on IEEE-CIS, and graph-aware GAN synthetic fraud augmentation on S-FFSD (which reduced top-5\% frauds from $256.4$ to $249.0$ and hurt PR-AUC in 8/10 seeds). Compared under the same leak-free protocol with standard baselines, the static fraud GNNs GTAN, CARE-GNN, and PC-GNN trail causal LightGBM and RB-GNN+ in PR-AUC on S-FFSD, IEEE-CIS, and Elliptic++; on S-FFSD the temporal model TGN catches slightly more top-5\% frauds than full RB-GNN+ ($266.3$ vs.\ $256.4$) but has lower PR-AUC ($0.7900$ vs.\ $0.8332$) and more than twice the overall false alarms ($54.42$ vs.\ $24.65$ per 1{,}000).
+\end{abstract}
+
+\section{Introduction and Related Work}
+\label{sec:intro}
+
+Many published papers report strong fraud-detection numbers for Graph Neural Networks (GNNs), yet a large share of those gains come from models that can see future information during training or evaluation. When a pipeline builds undirected transaction graphs across an evaluation window, normalizes features using future rows, or assumes that fraud labels are known immediately, the model is effectively cheating. A model that cheats cannot be trusted, and its headline metrics mean little in production. Financial institutions run on trust: customers keep their savings with a bank and transact through it because they trust the institution, so the technology supporting its operations has to be trustworthy as well. In real banking operations, compliance and fraud teams can investigate only a fixed daily share of scored traffic (typically 1\%--5\% of transactions), while confirmed fraud labels arrive only after chargeback or investigation delays~\cite{dalpozzolo2018credit}. Many graph studies also compare against weak tabular baselines instead of a strong, strictly causal tree model. Under honest, leak-free evaluation, the goal is straightforward: catch real fraud with few false alarms. This paper asks a direct empirical question: \emph{when do temporal graph layers genuinely help financial fraud detection, and when does a strong causal LightGBM already suffice?}
+
+\subsection{Real-World Motivation}
+Two real-world fraud patterns observed in Bangladesh illustrate why connected-transaction modeling is worth testing seriously. First, digital lending services in Bangladesh have been targeted by organized attacks. Because digital loans require no physical visit or handwritten signature, attackers try to get malware onto a customer's phone, often through third-party apps promoted via online ads. Once the user grants device permissions, the malware can take out short-term digital loans in the victim's name and transfer the money elsewhere, leaving the account holder responsible. Second, mobile-money agent accounts used by online betting platforms often act as hubs: many users send small amounts to the same agent account in exchange for in-app credit, and those hub accounts can channel funds out of the country in money-laundering chains. Because each transfer is small, any single row looks ordinary on its own. Some mobile wallets can also be operated on a device without its physical SIM card, making account takeover easier.
+
+What connects these cases is that the fraud is \emph{relational}: multiple accounts, devices, and transfers linked across time. A traditional tabular model looks at each transaction row on its own and can miss those links, which is why graph models are appealing in principle. To be clear, the experiments in this paper use five public financial benchmarks (S-FFSD, IEEE-CIS, IBM AML, PaySim, and Elliptic++), not Bangladeshi mobile-money or digital-lending records; the real-world cases above motivate the question of when graph structure genuinely adds value once cheating is ruled out.
+
+\subsection{Limitations of Pure Tabular and Pure Graph Approaches}
+Production fraud teams rely heavily on gradient-boosted decision trees such as LightGBM~\cite{ke2017lightgbm}, which remain hard to beat on heterogeneous tabular data~\cite{grinsztajn2022tree}. Yet pure tabular models examine each transaction in isolation unless relational history is explicitly built into the features. When a fraud ring spins up fresh mule accounts or unseen \texttt{(Source, Target)} pairs, entity-level history is empty and tree models miss cold-start attacks. Pure end-to-end GNNs, on the other hand, run into three recurring pitfalls in financial deployment:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Intra-Window Temporal Look-Ahead Leakage:} Standard GNN pipelines build undirected edges or compute window-level normalization across an entire evaluation batch, allowing future transactions ($t_u > t_v$) to pass risk backward into earlier scores. In our own pre-audit checks, undirected window graphs leaked up to $\max|\Delta\hat{p}| = 0.249$ on PaySim and $0.223$ on IBM AML.
+  \item \textbf{Label-Availability Leakage:} Propagating target-node or neighbor fraud labels without modeling confirmation delay $\Delta_{\text{delay}}$ assumes instantaneous ground truth, which we show inflates PR-AUC by up to $+0.49$ on early IEEE-CIS windows.
+  \item \textbf{Over-Smoothing and Calm-Period False Alarms on History-Rich Domains:} Ungated message passing mixes stale or noisy neighbors into every node's score, lowering precision or raising quiet-period false alarms compared with strong causal GBDTs on attribute-rich payment and AML datasets.
+\end{enumerate}
+
+To test graph layers honestly against these failure modes, we study \textbf{RB-GNN+ / Hybrid Fraud Intelligence (HFI)}, a staged four-layer system. Strictly leak-free causal features (Layer~1) feed two parallel base engines (Layer~2): a Stage-1 causal LightGBM for steady traffic (Layer~2a) and a recency-biased temporal GRU--GNN wave branch (Layer~2b). A validation-shrunk long-range residual booster (Layer~3) then refines LightGBM's logits on periodicity, delayed-cause, and 2--3 hop graph features, switching itself off ($\alpha = 0$) whenever validation does not improve. Finally, a label-free calm-period guard (Layer~4) blends the quiet-period base with the wave branch to suppress false alarms during calm traffic.
+
+\subsection{Related Work}
+\paragraph{Relational and Fraud-Specific GNNs.}
+Inductive neighborhood aggregation (GraphSAGE~\cite{hamilton2017graphsage}), graph attention (GAT~\cite{velickovic2018gat}), and multi-relational message passing (R-GCN~\cite{schlichtkrull2018rgcn}) laid the foundation for graph learning on financial networks. Fraud-specific architectures address class imbalance and adversarial camouflage: CARE-GNN~\cite{dou2020caregnn} uses reinforcement-learned neighbor selectors, PC-GNN~\cite{liu2021pcgnn} rebalances label-aware sampling, GTAN~\cite{xiang2023gtan} introduces gated temporal attention with risk-embedding propagation on credit-card transaction graphs (introducing the FFSD benchmark, with S-FFSD released as a simulated smaller version in the authors' public \texttt{AI4Risk/antifraud} repository), and GNN--GAN hybrids~\cite{sravon2024gnngan} explore synthetic minority-class augmentation on transaction graphs. In continuous-time dynamic graphs, TGAT~\cite{xu2020tgat} uses functional Bochner time encoding $\cos(\omega \Delta t + b)$, and TGN~\cite{rossi2020tgn} maintains per-node recurrent memory states updated via GRU cells~\cite{cho2014gru}. Recent diagnostic benchmarking via T-GRAB~\cite{dizaji2026tgrab} shows that standard temporal GNNs often conflate recency with deeper temporal skills such as periodicity, delayed cause-and-effect, and long-range spatial-temporal dependencies. We use RB-GNN+ as a controlled testbed combining strictly past-only directed edges, time-aware graph learning, a learned causal gate, a separated long-range residual stage, and a calm-period guard.
+
+\paragraph{Causal Graph Features vs.\ End-to-End GNNs.}
+Blanu\v{s}a et al.~\cite{blanusa2024gfp} showed via the Graph Feature Preprocessor (GFP) that real-time extraction of subgraph features allows boosted trees to match or surpass end-to-end GNNs on AML benchmarks. Our study separates both mechanisms across five distinct domains---S-FFSD~\cite{xiang2023gtan}, IEEE-CIS~\cite{ieee2019cis}, IBM AML~\cite{altman2023ibmaml}, PaySim~\cite{lopezrojas2016paysim}, and Elliptic / Elliptic++~\cite{weber2019elliptic,elmougy2023ellipticpp}---showing when strictly causal tabular and graph features in LightGBM already suffice (such as steady attribute-rich card traffic on IEEE-CIS and one-time Bitcoin transactions on Elliptic++) versus when temporal wave modeling and separated long-range relational dependencies deliver measurable gains (such as S-FFSD fraud waves and multi-hop IBM AML chains).
+
+\paragraph{Contributions.}
+We make four concrete contributions:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Empirical Map of When Temporal Graph Layers Help vs.\ When Causal LightGBM Suffices:} Across five leak-audited financial benchmarks evaluated in bank-operational terms (top-5\% frauds caught, overall and calm-period false alarms per 1{,}000 normal transactions, frauds caught at matched LightGBM false-alarm rates, and PR-AUC), we show where temporal graph and long-range layers earn their place (S-FFSD, IBM AML) and where strong causal LightGBM already captures the signal (IEEE-CIS, Elliptic++, PaySim).
+  \item \textbf{Leak-Free Dual-Clock Protocol \& Programmatic Perturbation Proofs:} Strictly directed past-only event graphs ($t_u < t_v$), a unified dual-clock entity store separating immediate activity from delayed label confirmation ($\Delta_{\text{delay}}$), and automated future-perturbation, label-delay, guard-causality, and train-only augmentation gates verifying exact $\max|\Delta| = 0.0$ across all five benchmarks.
+  \item \textbf{Self-Disabling Four-Layer RB-GNN+ System:} An open-source testbed pairing Stage-1 causal LightGBM (+30 past-only 24h money-flow GFP features on AML) with a unified $K{=}20$ \texttt{TemporalGRUGNN} wave branch, a validation-shrunk \texttt{LongRangeResidualStage} ($\alpha \ge 0$, auto-off at $\alpha{=}0$), and a label-free smooth \texttt{CalmPeriodGuard}, keeping PR-AUC neutral on steady domains (with the IBM AML calm-period false-alarm trade-off documented in Section~\ref{sec:five_domain}).
+  \item \textbf{Transparent Negative Results and Diagnostic Ablations:} Full reporting of two rejected interventions---short-vs-long account-history contrast features / dual-branch GRU on IEEE-CIS and graph-aware GAN fraud augmentation~\cite{sravon2024gnngan} on S-FFSD---alongside cold-start slice, rolling-window causal-gate, and label-delay sensitivity studies, and a leak-free comparison with the standard baselines GTAN, CARE-GNN, PC-GNN, and TGN (Section~\ref{sec:std_baselines}).
+\end{enumerate}
+
+\section{Methodology}
+\label{sec:methodology}
+
+\subsection{Problem Formulation and Leak-Free Temporal Partitioning}
+\label{sec:leakfree}
+
+Consider a chronologically ordered stream of financial transactions $\mathcal{D} = \{(e_i, x_i, t_i, y_i)\}_{i=1}^{M}$ with non-decreasing timestamps $t_1 \le t_2 \le \dots \le t_M$, where $x_i \in \mathbb{R}^{d_x}$ is the raw transaction attribute vector, $e_i$ denotes associated entity identifiers (e.g., source/target account, card, device, IP, merchant, or Bitcoin address), and $y_i \in \{0, 1\}$ is the binary fraud or money-laundering label.
+
+\paragraph{Strictly Causal Event Graph $\mathcal{G}_{\le t}$.}
+At scoring time $t_v$, any graph representation of transaction $v$ may depend solely on the strictly causal prefix graph $\mathcal{G}_{< t_v} = (\mathcal{V}_{\le t_v}, \mathcal{E}_{< t_v})$, where a directed edge $(u \to v) \in \mathcal{E}_{< t_v}$ exists if and only if transactions $u$ and $v$ share at least one entity key and satisfy the strict inequality
+\begin{equation}
+  t_u < t_v, \qquad \Delta t_{uv} = \frac{t_v - t_u}{\tau} > 0.
+  \label{eq:causal_edge}
+\end{equation}
+Crucially, events with tied timestamps ($t_u = t_v$) never connect to each other, reverse edges are disabled during causal evaluation, and the time-scale denominator $\tau > 0$ is fixed strictly from the training split---never from an evaluation window's maximum timestamp. Each transaction is connected to a bounded set of recent, strictly earlier related events, and this history is carried continuously across chronological window boundaries.
+
+\paragraph{Dual-Clock Temporal Feature Store.}
+Real-world fraud pipelines observe transaction volume immediately at time $t$, whereas confirmed labels become available only at $t_{\text{avail}} = t + \Delta_{\text{delay}}$ after investigation or chargeback settlement. The same dual-clock design is used for offline training and online serving:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Immediate Activity Clock ($t_{\text{src}} < t$):} summaries of past transaction activity and relationships between entities.
+\item \textbf{Delayed Label Clock ($t_{\text{avail}} < t$):} fraud-risk information derived only from confirmed labels that are available before scoring (including strictly causal running priors updated only as delayed labels resolve).
+\end{itemize}
+Tied timestamps are processed atomically before updating either clock, guaranteeing permutation invariance.
+
+\paragraph{Tie-Safe Chronological Splitting and Programmatic Leak Gates.}
+All train/validation/test boundaries strictly follow timestamp order using a tie-safe boundary operator so identical-timestamp blocks are never split across partitions. Rather than trusting code review alone, we verify zero leakage programmatically via automated gates across all five datasets:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Leak Gate 1 / 1f (Future-Perturbation \& Label-Delay Perturbation):} We corrupt future rows (amounts, entity IDs, locations, types, and labels in validation/test or test-only regions) and corrupt labels not yet resolved within $\Delta_{\text{delay}}$, rebuild every feature and causal graph tensor from scratch, and compute $\max|\Delta|$ on all strictly earlier rows. Pre-audit undirected window graphs leaked up to $\max|\Delta\hat{p}| = 0.249212$ (PaySim), $0.222623$ (IBM AML), and $0.011784$ (IEEE-CIS). After enforcing Eq.~\eqref{eq:causal_edge} and the dual-clock delay store, \textbf{all five benchmarks achieve exact $\max|\Delta| = 0.0$} on both future perturbation and label-delay perturbation (Table~\ref{tab:leak_gates}; S-FFSD 1{,}000-step delay, IEEE-CIS 30-day delay, IBM AML 24h delay, Elliptic++ 2-step delay, PaySim 24h delay). During development on S-FFSD, Gate~1f caught a subtle leak where a global training prior referenced later training labels; replacing it with a strictly causal running prior reduced the label-delay delta from $0.1138$ to exact $0.0$. For GTAN, the PyTorch/PyG port in Table~\ref{tab:std_baselines} passes Leak Gate~1 with exact $0.0$ delta, while the earlier rolling-window GTAN implementation in Table~\ref{tab:sffsd_rolling} passes with exact $0.0$ on graph/risk arrays and within float32 floating-point tolerance ($\max|\Delta\hat{p}| \le 8.94 \times 10^{-8}$) across fresh subprocesses.
+  \item \textbf{Leak Gate 2 (Guard Causality):} Perturbing all model scores and labels at and after probe timestamps $t$ across validation and test produces exact $\max|\Delta\mathrm{sig}(t)| = 0.0$ for the calm-period wave signal, and perturbing all rows strictly after $t$ produces exact $\max|\Delta s_{\text{gated}}(t)| = 0.0$ across all five datasets.
+  \item \textbf{Leak Gate 3 (Train-Only Augmentation Check):} For the GAN augmentation experiment (Section~\ref{sec:negative_result}), perturbing validation and test rows before fitting the generator confirmed exact $\max|\Delta| = 0.0$ on generated training samples.
+\end{itemize}
+
+\subsection{The Four-Layer RB-GNN+ System Architecture}
+\label{sec:architecture}
+
+Figure~\ref{fig:arch_v4} shows the exact implemented four-layer pipeline (\texttt{LongRangeGuardedPipeline} in the development repository \url{https://github.com/Kingpin139/hybrid-fraud-intelligence}, commit \texttt{e1a54e8}), designed so that every added temporal or relational layer must earn its weight on validation or fall back cleanly to the strong causal tabular baseline.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/RB-GNN-plus_architecture_v4.png}
+\caption{Implemented four-layer RB-GNN+ / Hybrid Fraud Intelligence architecture (\texttt{LongRangeGuardedPipeline}, commit \texttt{e1a54e8}). Layer~1 builds strictly past-only causal features. Layer~2 splits into a quiet-period base (Stage-1 Causal LightGBM, Layer~2a) and a single unified neural wave branch (\texttt{TemporalGRUGNN}, Layer~2b, combining the RB-GNN+ causal-gate backbone with a $K{=}20$ temporal GRU). Layer~3 (\texttt{LongRangeResidualStage}) refines Stage-1 LightGBM logits on T-GRAB A/B/C features with validation-tuned shrinkage $\alpha \ge 0$ (auto-off at $\alpha{=}0$). Layer~4 (\texttt{CalmPeriodGuard}) blends the quiet-period base with the wave engine using a label-free rolling alarm signal.}
+\label{fig:arch_v4}
+\end{figure}
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt]
+\item \textbf{Layer 1 — Point-in-Time Causal Layer:} Constructs strictly past-only transaction and entity-history features under the dual-clock store. On IBM AML, this layer includes 30 strictly past-only 24-hour money-flow Graph Feature Preprocessor (GFP) features (fan-in, fan-out, and short-cycle patterns) so the tabular baseline is fair and strong.
+\item \textbf{Layer 2 — Two-Branch Base Scoring Engines:}
+  \begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+    \item \textbf{Layer 2a — Stage-1 Causal LightGBM}~\cite{ke2017lightgbm} scores every transaction from Layer~1 tabular, entity-history, and (on AML) money-flow GFP features, producing baseline logits $z_1$ that serve as a quiet, high-precision base during normal traffic.
+    \item \textbf{Layer 2b — Unified Neural Wave Branch (\texttt{TemporalGRUGNN})} combines the recency-biased \texttt{RBGNNPlus} learned-causal-gate message-passing backbone (Section~\ref{sec:gate}) with a GRU~\cite{cho2014gru} sequence encoder over each transaction's last $K{=}20$ strictly past causal neighbor events (expanded from the earlier $K{=}5$ window) into a single neural wave engine.
+  \end{itemize}
+\item \textbf{Layer 3 — Sequential Long-Range Residual Stage (\texttt{LongRangeResidualStage}):} Motivated by the T-GRAB~\cite{dizaji2026tgrab} observation that recency-focused temporal models conflate short-term burstiness with longer-range temporal reasoning, we separate long-range dependencies into a dedicated residual stage refining Stage-1 LightGBM logits rather than concatenating them flatly into Stage-1. A single chronological pass extracts strictly past-only features in three structural groups:
+  \begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+    \item \textbf{Group A (Periodicity / Rhythm):} Circular phase alignment, inter-event timing deviations, and rhythm breaks over repeating account cycles.
+    \item \textbf{Group B (Delayed Cause-and-Effect):} Earlier small probe charges, account age/dormancy, and delayed counterparty fraud exposure strictly respecting $\Delta_{\text{delay}}$.
+    \item \textbf{Group C (Long-Range 2--3 Hop Graph Links):} Strictly causal 2-hop and hop-decayed 3-hop confirmed-fraud propagation across shared counterparties, devices, or addresses.
+  \end{itemize}
+  Groups that are structurally invalid for a dataset's entity graph are omitted: on Elliptic++ (one-time Bitcoin transactions), Group~A is omitted while Groups~B and~C (24 features, 2-step delay) are retained; on PaySim (where 99.94\% of senders appear once and only 686 accounts act as both sender and receiver), only receiver Groups~A and~B (13 features, 24h delay) are retained.
+
+  Given Stage-1 causal logits $z_1$, \texttt{LongRangeResidualStage} fits a regularized LightGBM residual booster $\Delta(X_{\text{LR}}, z_1)$ initialized at $\text{init\_score} = z_1$ (learning rate $0.03$, 15 leaves, $L_1/L_2$ regularization, early stopping) and forms refined logits
+  \begin{equation}
+    z_2 = z_1 + \alpha \cdot \Delta(X_{\text{LR}}, z_1), \qquad \alpha \in [0, 1.5],
+    \label{eq:lr_residual}
+  \end{equation}
+  where the shrinkage weight $\alpha$ in Eq.~\eqref{eq:lr_residual} is selected on a 31-point grid strictly by validation PR-AUC (requiring at least $10^{-4}$ validation PR-AUC gain). Whenever long-range features do not improve validation PR-AUC, $\alpha$ is set to $0.0$, guaranteeing an exact fallback to Stage-1.
+\item \textbf{Layer 4 — Label-Free Smooth Calm-Period Guard (\texttt{CalmPeriodGuard}):} The Stage-2 refined probabilities $p_{\text{base}} = \sigma(z_2)$ act as the calm-period base alongside the $K{=}20$ \texttt{TemporalGRUGNN} wave probabilities $p_{\text{gru}}$. Both streams are converted to logits, z-standardized using validation mean and standard deviation, and shifted so each model's validation 95th percentile equals $0$ (producing aligned scores $s_{\text{base}}$ and $s_{\text{gru}}$). At transaction index $t$, a strictly causal, label-free rolling wave signal measures the share of past GRU predictions in $[t - W, t)$ ($W{=}200$) exceeding the validation 95th-percentile threshold $q_{0.95}^{\text{val}}$:
+  \begin{equation}
+    \mathrm{sig}(t) = \frac{1}{|[t{-}W, t)|} \sum_{j = \max(0, t-W)}^{t-1} \mathbb{I}\!\left[p_{\text{gru}}(j) \ge q_{0.95}^{\text{val}}\right], \qquad
+    w(t) = \mathrm{clip}\!\left(\frac{\mathrm{sig}(t) - \tau_{\text{lo}}}{\tau_{\text{hi}} - \tau_{\text{lo}}},\, 0,\, 1\right),
+    \label{eq:calm_guard}
+  \end{equation}
+  with $\mathrm{sig}(0) = 0$ in Eq.~\eqref{eq:calm_guard}, and where $(\tau_{\text{lo}}, \tau_{\text{hi}})$ are the 85th and 98th validation quantiles of $\mathrm{sig}$. The final guarded score is $s_{\text{gated}}(t) = (1 - w(t))\, s_{\text{base}}(t) + w(t)\, s_{\text{gru}}(t)$. During quiet periods ($w(t) \approx 0$), the guard relies on the low-false-alarm Stage-2/LightGBM base; when a fraud wave pushes recent GRU alarm density above normal validation levels, it smoothly ramps weight onto the $K{=}20$ wave engine.
+\end{enumerate}
+
+\subsection{TemporalGRUGNN and Learned Causal Edge Gate Formulation}
+\label{sec:gate}
+
+Each \texttt{RBGNNPlusLayer} operates over strictly causal incoming edges $u \in \mathcal{N}_{<}(v)$ ($t_u < t_v$, $\Delta t_{uv} > 0$), projecting node states $h_u = W_{\text{msg}} x_u$ and $h_v = W_{\text{msg}} x_v$, computing functional time encodings $\phi(\Delta t_{uv}) = \cos(\omega \Delta t_{uv} + b)$, and normalizing destination attention $\alpha_{uv} = \mathrm{softmax}_{u \in \mathcal{N}_{<}(v)}(a^{\top}[h_u \,\|\, h_v] + b_{uv})$ before updating $x'_v = \mathrm{Dropout}(\mathrm{ReLU}(\mathrm{LN}(W_{\text{self}} x_v + \sum_{u \in \mathcal{N}_{<}(v)} m_{u \to v})))$. The backbone supports three causal edge-filtering modes:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item \textbf{Ungated (\texttt{none}):} $b_{uv} = 0$ and $m_{u \to v} = \alpha_{uv} h_u$.
+  \item \textbf{Static Decay (\texttt{static}):} $b_{uv} = 0$ and $m_{u \to v} = \alpha_{uv} e^{-\lambda \Delta t_{uv}}(h_u + \phi(\Delta t_{uv}))$ with learnable $\lambda = \mathrm{softplus}(\tilde{\lambda}) > 0$.
+  \item \textbf{Learned Causal Gate (\texttt{learned}):} From 13 strictly past-only edge features $f_{uv} \in \mathbb{R}^{13}$ (6 timing transforms, 4 arrival-rank/in-degree features, and 3 direction/asymmetry features) and endpoint projections $p_u = W_s h_u$, $p_v = W_d h_v$, \texttt{LearnedCausalGate} computes
+  \begin{equation}
+    g_{uv} = \sigma\!\left(\frac{w_g^{\top}\,\mathrm{SiLU}\!\left(\mathrm{LN}\!\left(W_f f_{uv} + p_u + p_v + s \odot |p_v - p_u|\right)\right)}{\max(\mathrm{softplus}(\tilde{T}),\, 0.1)}\right) \in (0, 1),
+    \label{eq:causal_gate}
+  \end{equation}
+  setting attention bias $b_{uv} = \log\max(g_{uv}, 10^{-6})$ and message $m_{u \to v} = \alpha_{uv} g_{uv}(h_u + \phi(\Delta t_{uv}))$. In our diagnostic rolling-window ablations (Section~\ref{sec:rolling}), \textbf{Frozen gate} freezes all parameters of Eq.~\eqref{eq:causal_gate} (\texttt{requires\_grad=False}) after initialization while training the remaining backbone weights, whereas \textbf{Learned gate} trains Eq.~\eqref{eq:causal_gate} end-to-end.
+\end{itemize}
+In Layer~2b, \texttt{TemporalGRUGNN} projects raw features $h_v^{(0)} = W_{\text{in}} x_v$, trims each node's incoming causal edges to the $K{=}20$ smallest-$\Delta t_{uv}$ past events $\mathcal{N}_{<}^{(K)}(v)$, runs $L$ directed \texttt{RBGNNPlusLayer} blocks (\texttt{static} mode) to obtain $h_v^{(L)}$, and folds a recency-weighted past summary into $h_v^{(L)}$ via a GRU cell:
+\begin{equation}
+  \begin{aligned}
+    \beta_{uv} &= \mathrm{softmax}_{u \in \mathcal{N}_{<}^{(K)}(v)}\!\left(\log\max(e^{-\Delta t_{uv}}, 10^{-6})\right), \qquad
+    \bar{h}_v = \sum_{u \in \mathcal{N}_{<}^{(K)}(v)} \beta_{uv}\, W_{\text{hist}} h_u^{(0)}, \\
+    h_v^{\text{gru}} &= \mathrm{LN}\!\left(\mathrm{GRUCell}(\bar{h}_v,\, h_v^{(L)})\right),
+  \end{aligned}
+  \label{eq:temporal_gru}
+\end{equation}
+followed by linear classification $\hat{y}_v = W_{\text{cls}} h_v^{\text{gru}}$ (Eq.~\eqref{eq:temporal_gru}). Full implementations are released at \url{https://github.com/Kingpin139/rb-gnn-plus-paper}.
+
+\subsection{On-Premises Deployment and Inference Latency}
+\label{sec:deployment}
+
+Data-residency mandates from banking regulators often require scoring pipelines to run entirely on-premises without external cloud calls. The system is designed for containerized CPU-based on-premises scoring and returns a risk score and recommended action through an API.
+
+We benchmarked the full four-layer architecture (commit \texttt{e1a54e8}) on CPU, scoring transactions one at a time and in time order, as a bank would (Table~\ref{tab:latency}). For each transaction the pipeline computes its Layer~1 causal features, builds its own $K{=}20$ causal subgraph for the GRU, computes the long-range features, runs the residual stage and the calm-period guard, and then updates all history state. Single-core runs were pinned to one core with one thread, using 200 warm-up and 2{,}000 timed transactions, timed in-process with \texttt{time.perf\_counter}. The streaming feature code was checked against the batch extractors (maximum absolute difference $0.0$ for the S-FFSD Layer~1 and long-range features and for the IEEE-CIS long-range features). The models follow the seed-42 recipe of the five-dataset evaluation and were retrained for this benchmark; the GRU weights were freshly initialized, which does not affect timing because inference speed does not depend on the weight values. On IEEE-CIS the residual stage is skipped, exactly as in the repository, because validation set $\alpha = 0$.
+
+\begin{table}[htbp]
+\centering
+\caption{Full-architecture CPU inference latency per transaction (ms), single core, and multi-core throughput (tx/s) by number of worker processes. Throughput uses independent worker processes, each pinned to its own core with its own state (1{,}500 timed transactions per worker).}
+\label{tab:latency}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Single-core latency (ms)} & \textbf{Median (p50)} & \textbf{p95} & \textbf{p99} & \textbf{Mean} \\
+\midrule
+S-FFSD, full architecture & 2.146 & 2.778 & 3.433 & 2.236 \\
+IEEE-CIS, full architecture (incl.\ history update) & 14.826 & 33.218 & 45.270 & 16.994 \\
+\midrule
+\textbf{Throughput (tx/s)} & \textbf{1 worker} & \textbf{2 workers} & \textbf{4 workers} & \textbf{8 workers} \\
+\midrule
+S-FFSD & 355.8 & 875.5 & 1{,}603.0 & 1{,}441.2 \\
+IEEE-CIS & 58.9 & 115.6 & \multicolumn{2}{c}{not measured (out of memory)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Per-stage breakdown.}
+On S-FFSD, where every layer is active, the median time is dominated by the $K{=}20$ GRU branch including its subgraph build ($1.600$~ms); Layer~1 causal features take $0.193$~ms, the Stage-1 LightGBM $0.070$~ms, the long-range features $0.138$~ms, the residual LightGBM $0.140$~ms, the calm-period guard $0.047$~ms, and the history updates $0.039$~ms. On IEEE-CIS, most of the time goes to feature and history handling rather than the learned layers: Layer~1 causal features take $6.078$~ms and the Layer~1 history-store update $5.162$~ms, compared with $2.441$~ms for the GRU branch, $0.590$~ms for LightGBM, $0.548$~ms for the long-range features, $0.033$~ms for the skipped residual stage, and $0.064$~ms for the guard (all medians, timed inside the full pipeline).
+
+\paragraph{Reason codes.}
+Adding top-3 TreeSHAP reason codes raises the median full-pipeline latency to $3.079$~ms on S-FFSD (p95 $4.391$, p99 $4.908$; TreeSHAP for both stages $0.693$~ms median) and to $57.933$~ms on IEEE-CIS (p95 $71.677$, p99 $87.451$; TreeSHAP $40.284$~ms median).
+
+\paragraph{Throughput and memory.}
+On S-FFSD, throughput rises from $355.8$~tx/s with one worker to $1{,}603.0$~tx/s with four workers, and falls to $1{,}441.2$~tx/s with eight workers on this 8-core machine. On IEEE-CIS, throughput is $58.9$~tx/s with one worker and $115.6$~tx/s with two workers (forked workers sharing memory); a separate one-worker process measured $68.7$~tx/s. Each IEEE-CIS process uses about $7.6$--$7.7$~GB of memory, and the four-worker IEEE-CIS run was killed by the out-of-memory killer on this machine (8 CPU cores, 15~GB RAM), so four- and eight-worker IEEE-CIS throughput was not measured; scaling IEEE-CIS further needs more memory or shared-memory serving.
+
+\paragraph{Caveats.}
+Other experiments were running on the same machine during the throughput runs and the IEEE-CIS single-core run (load average about 5--15), so these figures are slower than on an idle machine; the S-FFSD single-core run ended at a load average of about 1.1. Each throughput worker keeps its own copy of the history state, so these numbers show parallel capacity rather than a shared-state server. An earlier measurement of the pre-guard architecture on IEEE-CIS ($7.4$~ms median) did not include the Layer~1 history-store update or reason codes, so it is not directly comparable with the full-architecture figures above.
+
+\FloatBarrier
+
+\section{Experimental Setup, Results, and Discussion}
+\label{sec:results}
+
+\subsection{Datasets, Bank-Terms Metrics, and Protocol}
+Table~\ref{tab:datasets} summarizes the five financial crime benchmarks evaluated independently under strictly chronological splits: simulated credit-card fraud (\textbf{S-FFSD}~\cite{xiang2023gtan}), e-commerce card payments (\textbf{IEEE-CIS}~\cite{ieee2019cis}, enforcing a 30-day chargeback label delay), synthetic bank anti-money laundering (\textbf{IBM AML} \texttt{HI-Small\_Trans.csv}~\cite{altman2023ibmaml}, 5.08M rows, 24h label delay), mobile money transfers (\textbf{PaySim}~\cite{lopezrojas2016paysim}, 24h label delay), and Bitcoin forensics (\textbf{Elliptic++}~\cite{weber2019elliptic,elmougy2023ellipticpp}, 2-step delay).
+
+\begin{table}[t]
+\centering
+\caption{Five-domain benchmark summary on primary chronological test splits (labeled test rows only) and multi-seed evaluation counts.}
+\label{tab:datasets}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+\textbf{Dataset} & \textbf{Test $N$} & \textbf{Frauds} & \textbf{Top-5\% Alerts} & \textbf{Seeds} & \textbf{Domain \& Label Delay Protocol} \\
+\midrule
+S-FFSD~\cite{xiang2023gtan} & 6,159 & 2,394 & 308 & 10 & Simulated card fraud (partial labels; 1,000-step delay) \\
+IBM AML~\cite{altman2023ibmaml} & 761,753 & 1,561 & 38,088 & 3 & Bank A2A AML transfer network (24h delay; +30 GFP) \\
+IEEE-CIS~\cite{ieee2019cis} & 88,581 & 3,083 & 4,429 & 3 & E-commerce card payments (30-day chargeback delay) \\
+Elliptic++~\cite{elmougy2023ellipticpp} & 16,670 & 1,083 & 834 & 5 & Bitcoin transaction forensics ($t_{35\text{--}49}$; 2-step delay) \\
+PaySim~\cite{lopezrojas2016paysim} & 408,077 & 4,010 & 20,404 & 3 & Mobile money simulator (24h delay; saturated sanity check) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To reflect how banks actually operate fraud queues, we report every model in operational bank terms alongside PR-AUC:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item \textbf{Top-5\% Frauds Caught} and \textbf{Frauds / 100 Alerts} (alert precision) within the fixed top-5\% investigator review budget ($K_{5\%} = \mathrm{round}(0.05 N)$).
+  \item \textbf{Overall False Alarms per 1{,}000 Normal Transactions (All FA/1k)} and \textbf{Calm-Period False Alarms per 1{,}000 Normal Transactions (Calm FA/1k)}, both measured at the operational alert threshold calibrated strictly at the 95th percentile of validation scores.
+  \item \textbf{Frauds Caught at LightGBM's Overall False-Alarm Rate (Frauds @ LGBM FA)}, measuring recall at matched false-alarm load.
+\end{itemize}
+All standardization statistics, Stage-2 shrinkage weights $\alpha$, and guard ramp thresholds $(\tau_{\text{lo}}, \tau_{\text{hi}})$ are fit strictly on validation. Seed counts are 10 on S-FFSD (seeds 42--51), 5 on Elliptic++ (42--46), and 3 on the three large datasets (42--44). Table~\ref{tab:leak_gates} summarizes the pre-audit versus post-audit leakage verification across all five benchmarks.
+
+\begin{table}[htbp]
+\centering
+\caption{Programmatic leak-gate verification across all five benchmarks. Pre-audit values show maximum probability shifts ($\max|\Delta\hat{p}|$) on strictly earlier prefix rows before replacing undirected window graphs with Eq.~\eqref{eq:causal_edge} (or before fixing S-FFSD's global training prior during development). Post-audit values verify exact $0.0$ across Leak Gates 1/1f (future and label-delay perturbation) and Gate~2 (guard causality).}
+\label{tab:leak_gates}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Dataset} & \textbf{Pre-Audit Leak Caught ($\max|\Delta|$)} & \textbf{Post-Audit Gates 1/1f \& 2} & \textbf{Notes} \\
+\midrule
+S-FFSD & $0.1138$ (dev global train prior) & $0.0$ (exact) & Rolling GTAN $\le 8.94{\times}10^{-8}$; Gate~3 $= 0.0$ \\
+IBM AML & $0.222623$ (40/40 prefix rows) & $0.0$ (0/40 rows) & Directed $t_u < t_v$ + 24h label delay \\
+IEEE-CIS & $0.011784$ (42/42 prefix rows) & $0.0$ (0/42 rows) & $+0.49$ PR-AUC inflation at 0d vs.\ 30d delay \\
+Elliptic++ & Built causally from start & $0.0$ (exact) & Prefix-only 2-step delay \\
+PaySim & $0.249212$ (40/40 prefix rows) & $0.0$ (0/40 rows) & Directed $t_u < t_v$ + 24h label delay \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Consolidated Five-Dataset Full-Architecture Scorecard}
+\label{sec:five_domain}
+
+Table~\ref{tab:five_domain} directly answers our central question across all five benchmarks by comparing four progressive stages on identical chronological splits: (a) \textbf{LightGBM} (strong causal baseline, including 30 past-only 24h money-flow GFP features on IBM AML and C4 causal features on Elliptic++), (b) \textbf{Old K5 (no guard)} (earlier $K{=}5$ GRU fusion without \texttt{CalmPeriodGuard}), (c) \textbf{K20 + Guard} ($K{=}20$ \texttt{TemporalGRUGNN} with \texttt{CalmPeriodGuard}), and (d) \textbf{FULL (Long-Range + K20 + Guard)} (the complete four-layer architecture with \texttt{LongRangeResidualStage}).
+
+\begin{table}[t]
+\centering
+\caption{Consolidated five-dataset bank-terms scorecard (mean across seeds; commit \texttt{e1a54e8}). All datasets pass Leak Gate~1f (future + label-delay perturbation) and Leak Gate~2 (guard causality) with exact $\max|\Delta| = 0.0$. Overall and calm-period false alarms per 1{,}000 normal transactions (FA/1k) are evaluated at the validation 95th-percentile threshold.}
+\label{tab:five_domain}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llrrrrrrrl@{}}
+\toprule
+\textbf{Dataset} & \textbf{Model} & \textbf{Top-5\%} & \textbf{Frauds /} & \textbf{All FA} & \textbf{Calm FA} & \textbf{Frauds @} & \textbf{PR-AUC} & \textbf{Stage-2} & \textbf{Verdict} \\
+\textbf{(Seeds)} & & \textbf{Caught} & \textbf{100 Al.} & \textbf{/ 1k} & \textbf{/ 1k} & \textbf{LGBM FA} & & \textbf{$\alpha$ [range]} & \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{\textbf{S-FFSD}\\(10 seeds)}}
+  & LightGBM (causal) & 154.0 & 50.00 & 36.92 & 0.61 & 143.0 & 0.6654 & --- & \\
+  & Old K5 (no guard) & 206.3 & 66.98 & 59.79 & 10.42 & 456.7 & 0.7774 & --- & \\
+  & K20 + Guard & 253.0 & 82.14 & 38.17 & 0.30 & 1,137.4 & 0.8159 & --- & \\
+  & \textbf{FULL (LR+K20+Guard)} & \textbf{256.4} & \textbf{83.25} & \textbf{24.65} & \textbf{0.06} & \textbf{1,181.8} & \textbf{0.8332} & \textbf{1.36} [1.00--1.50] & \textbf{Works} \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{\textbf{IBM AML}\\(3 seeds)}}
+  & LightGBM (+30 GFP) & 1,454.0 & 3.82 & 68.49 & 50.01 & 1,472.3 & 0.7544 & --- & \\
+  & Old K5 (no guard) & 1,458.7 & 3.83 & 78.09 & 65.53 & 1,477.7 & 0.7613 & --- & \\
+  & K20 + Guard & 1,454.0 & 3.82 & 71.79 & 53.23 & 1,472.7 & 0.7560 & --- & \\
+  & \textbf{FULL (LR+K20+Guard)} & 1,457.0 & 3.83 & 71.16 & 62.96 & \textbf{1,479.0} & \textbf{0.7718} & \textbf{1.15} [1.00--1.25] & \textbf{Works$^*$} \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{\textbf{IEEE-CIS}\\(3 seeds)}}
+  & LightGBM (30d delay) & 1,952.0 & 44.07 & 35.85 & 34.81 & 2,027.0 & 0.6109 & --- & \\
+  & Old K5 (no guard) & 1,955.7 & 44.16 & 35.82 & 35.06 & 2,036.0 & 0.6116 & --- & \\
+  & K20 + Guard & 1,953.7 & 44.11 & 35.64 & 34.57 & 2,030.0 & 0.6108 & --- & \\
+  & \textbf{FULL (LR+K20+Guard)} & 1,953.7 & 44.11 & 35.64 & 34.57 & 2,030.0 & 0.6108 & 0.00 [0, 0, 0] & \textbf{Neutral} \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{\textbf{Elliptic++}\\(5 seeds)}}
+  & LightGBM (C4 causal) & 737.0 & 88.37 & 0.00 & 0.00 & 569.0 & 0.7851 & --- & \\
+  & Old K5 (no guard) & 745.4 & 89.38 & 0.00 & 0.00 & 520.2 & 0.7901 & --- & \\
+  & K20 + Guard & 737.0 & 88.37 & 0.00 & 0.00 & 569.0 & 0.7851 & --- & \\
+  & \textbf{FULL (LR+K20+Guard)} & 736.6 & 88.32 & 0.00 & 0.00 & 536.0 & 0.7849 & 0.17 [0,0,0,0,0.85] & \textbf{Neutral} \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{\textbf{PaySim}$^\dagger$\\(3 seeds)}}
+  & LightGBM (causal) & 4,010.0 & 19.65 & 43.10 & 48.83 & 4,010.0 & 1.0000 & --- & \\
+  & Old K5 (no guard) & 4,010.0 & 19.65 & 43.10 & 48.83 & 4,010.0 & 1.0000 & --- & \\
+  & K20 + Guard & 4,010.0 & 19.65 & 43.10 & 48.83 & 4,010.0 & 1.0000 & --- & \\
+  & \textbf{FULL (LR+K20+Guard)} & 4,010.0 & 19.65 & 43.10 & 48.83 & 4,010.0 & 1.0000 & 0.00 [0, 0, 0] & \textbf{Neutral$^\dagger$} \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}\parbox{\textwidth}{\footnotesize $^*$IBM AML caveat: FULL improves PR-AUC in 3/3 seeds ($+0.0158$ vs.\ K20+Guard, $+0.0174$ vs.\ LightGBM) and catches $+3.0$ frauds at top-5\%, but calm-period false alarms rise from $53.23$ for K20+Guard (and $50.01$ for LightGBM) to $62.96$/1k (still below Old K5's $65.53$/1k). $^\dagger$PaySim is trivially saturated (LightGBM catches $4{,}010/4{,}010$ frauds, $1.0000$ PR-AUC) and is retained strictly as a leak-free sanity check. Note: on S-FFSD and IEEE-CIS, the LightGBM scorecard rows report the cached single-seed reference ($0.6654$ and $0.6109$ PR-AUC), and the S-FFSD K20+Guard row uses that cached single-seed base inside the guard. On S-FFSD with the matched 10-seed causal LightGBM base ($0.6992$ PR-AUC, $152.9$ top-5\% frauds, $22.31$/1k overall FA, $0.00$/1k calm FA), matched-base K20+Guard achieves $252.0$ top-5\% frauds ($81.82$/100 alerts), $32.08$/1k overall FA, $0.06$/1k calm FA, $1{,}146.2$ frauds @ LGBM FA, and $0.8246$ PR-AUC.}
+\end{table}
+
+The empirical pattern across all five domains is clear: \textbf{temporal graph and long-range layers deliver meaningful operational gains when fraud arrives in temporal waves or propagates across multi-hop account chains (S-FFSD and IBM AML), whereas a strong causal-feature LightGBM already does almost all the work on steady, attribute-rich or one-time-node traffic (IEEE-CIS, Elliptic++, PaySim).} Because both Layer~3 ($\alpha$) and Layer~4 ($w(t)$) are validation-gated, the full system auto-disables when extra layers add no value, keeping PR-AUC neutral on steady domains (while noting the IBM AML calm-period false-alarm trade-off below).
+
+\paragraph{Where Temporal Graph Layers Clearly Help: S-FFSD (Fraud Waves).}
+Moving from causal LightGBM ($154.0$ frauds caught, $0.6654$ PR-AUC) to the unguarded Old K5 GRU ($206.3$ frauds) raised quiet-period false alarms from $0.61$ to $10.42$ per 1{,}000 normal transactions. Extending history to $K{=}20$ and adding \texttt{CalmPeriodGuard} lifted top-5\% frauds caught to $253.0$ while cutting calm-period false alarms back down to $0.30$/1k ($0.8159$ PR-AUC). Because the Table~\ref{tab:five_domain} K20+Guard row pairs the $K{=}20$ GRU with the cached single-seed LightGBM base ($0.6654$ PR-AUC), we also evaluated a matched-base K20+Guard using the exact same 10-seed causal LightGBM base ($0.6992$ PR-AUC, $152.9$ frauds, $22.31$/1k overall FA, $0.00$/1k calm FA; Leak Gate~2 exact $0.0$): upgrading the calm base alone moved K20+Guard to $252.0$ top-5\% frauds, $32.08$/1k overall FA, $0.06$/1k calm FA, and $0.8246$ PR-AUC, accounting for the $0.30 \to 0.06$/1k calm-period FA drop. Adding the sequential long-range residual layer (\textbf{FULL}) on top of that identical 10-seed base still delivered a clean, unconfounded gain: \textbf{256.4} frauds caught ($+4.4$ vs.\ matched-base K20+Guard, 4W/3T/3L; $+103.5$ vs.\ 10-seed LightGBM, 9W/0T/1L; $83.25$ frauds/100 alerts), a \textbf{23\% reduction in overall false alarms} vs.\ matched-base K20+Guard ($24.65$ vs.\ $32.08$/1k, \textbf{9W/1T/0L}; 35\% vs.\ cached-base K20+Guard's $38.17$/1k), tied calm-period false alarms ($0.06$/1k, 0W/10T/0L vs.\ matched-base; $5\times$ below cached-base's $0.30$/1k), and \textbf{0.8332 PR-AUC} (winning \textbf{8/10 seeds} vs.\ matched-base K20+Guard's $0.8246$, 10/10 vs.\ cached-base's $0.8159$, and 8/10 vs.\ 10-seed LightGBM's $0.6992$). Separating long-range features into their own layer was essential: flatly appending the same A/B/C features into Stage-1 LightGBM \emph{hurt} PR-AUC ($0.6762$ vs.\ $0.6992$ on a freshly re-trained 10-seed regularized causal LightGBM baseline used for this ablation, compared with $0.6654$ for the cached single-seed scorecard reference in Table~\ref{tab:five_domain}), whereas both the adopted sequential Stage-2 design ($0.8332$ PR-AUC, lowest overall FA at $24.65$/1k) and a parallel 4th-engine variant ($0.8401$ PR-AUC, $253.1$ frauds, $30.36$/1k overall FA, $0.06$/1k calm FA) beat K20+Guard in 10/10 seeds. On S-FFSD Seed~42, Stage-2 gain was balanced across Group~C multi-hop links ($32.3\%$), Group~A periodicity ($30.4\%$), Group~B delayed cause-and-effect ($18.8\%$), and the Stage-1 logit ($18.5\%$).
+
+\paragraph{Where Long-Range Links Help with a Caveat: IBM AML (Multi-Hop Laundering).}
+When compared fairly against a strong causal LightGBM already equipped with 30 past-only 24h money-flow GFP features ($0.7544$ PR-AUC, $1{,}454.0$ frauds caught), \textbf{FULL} raises PR-AUC to \textbf{0.7718} in \textbf{3/3 seeds} ($+0.0174$ vs.\ LightGBM, $+0.0158$ vs.\ K20+Guard's $0.7560$, and $+0.0105$ above Old K5's $0.7613$), catches \textbf{1,457.0} frauds in the top-5\% budget ($+3.0$ over LightGBM and K20+Guard; 2W/0T/1L), and trims overall false alarms slightly relative to K20+Guard ($71.16$ vs.\ $71.79$/1k). However, we flag one operational caveat: Stage-2 raised \emph{calm-period} false alarms from $53.23$ for K20+Guard to $62.96$ per 1{,}000 normal transactions (still lower than Old K5's $65.53$/1k, but above LightGBM's $50.01$/1k).
+
+\paragraph{Where Causal LightGBM Already Suffices: IEEE-CIS, Elliptic++, and PaySim.}
+On real steady e-commerce card traffic (\textbf{IEEE-CIS}), validation tuning set $\alpha = 0.0$ on all 3 seeds, making FULL identical to K20+Guard ($1{,}953.7$ frauds, $35.64$/1k overall FA, $34.57$/1k calm FA, $0.6108$ PR-AUC) and essentially tied with causal LightGBM ($1{,}952.0$ frauds, $0.6109$ PR-AUC). On \textbf{Elliptic++}, where LightGBM already reaches $0.991$ validation PR-AUC and no surge wave occurs, the guard stays closed and Stage-2 switches off on 4/5 seeds ($\alpha = 0$ on seeds 42--45; seed~46 picked $\alpha = 0.85$ on a $+0.00020$ validation bump and lost 2 test frauds, giving $736.6$ vs.\ $737.0$ frauds, $0.00$/1k FA, and $0.7849$ vs.\ $0.7851$ PR-AUC). Notably, unguarded Old K5 still caught more illicit transactions on Elliptic++ ($745.4$, $0.7901$ PR-AUC). The $0.00$/1k overall and calm false-alarm rates on Elliptic++ occur because the validation split (steps 30--34) has a $16.82\%$ illicit rate ($591/3{,}513$) and $0.991$ validation PR-AUC, placing the validation 95th-percentile threshold in the extreme illicit tail ($0.999990$ on seed~42, above the maximum normal test score of $0.999240$ across all $15{,}587$ normal test rows); across seeds 42--46, LightGBM and K20+Guard thus trigger only 2--14 alerts at that threshold (all illicit, $0$ false alarms), whereas the fixed top-5\% budget ranks all 834 alerts ($737.0$ illicit and $97.0$ false alarms). On \textbf{PaySim}, LightGBM catches 100\% of frauds ($4{,}010/4{,}010$, $1.0000$ PR-AUC), and both $\alpha = 0$ and the $K{=}20$ guard weight $w(t) = 0$ on all 3 seeds; PaySim is too easy to differentiate models and serves strictly as a leak-free sanity check.
+
+\subsection{Negative Results: Two Rejected Interventions}
+\label{sec:negative_result}
+
+To document where added complexity fails under leak-free bank-terms testing, we report two negative results that were evaluated under the exact same protocol and \textbf{not adopted} into the main architecture.
+
+\paragraph{1.\ Short-Term vs.\ Long-Term Account History on IEEE-CIS.}
+Before designing the T-GRAB A/B/C residual stage, we tested separating each card's short-term burst activity from its long-term normal baseline on IEEE-CIS (3 seeds, 30-day delay; all leak gates passed with exact $0.0$ delta):
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Feature-Level Contrast (46 past-only short-vs-long features in LightGBM):} LightGBM used the new features ($9.1\%$ of tree gain) and slightly nudged PR-AUC ($0.6048$ vs.\ $0.6038$ on a freshly re-trained 3-seed matched LightGBM baseline with early stopping on the internal validation split, compared with $0.6109$ for the cached single-seed scorecard reference) and calm-period FA ($35.47$ vs.\ $36.43$/1k), but top-5\% frauds caught slipped to $1{,}944.0$ (vs.\ $1{,}947.3$ matched baseline and $1{,}952.0$ scorecard reference). A compact top-12 subset was worse ($1{,}927.7$ frauds, $0.6009$ PR-AUC).
+  \item \textbf{Model-Level Dual-Branch Encoder (Short $K{=}5$ GRU + Long EMA Baseline GRU with Contrast Head):} Standalone neural PR-AUC improved from $0.3948$ ($K{=}20$ GRU) to $0.4218$ ($+0.0270$) while training $4\times$ faster ($\approx 135\,\text{s}$ vs.\ $\approx 570\,\text{s}$/seed). However, because a $0.42$ PR-AUC neural branch still trails a $0.61$ PR-AUC causal LightGBM on steady card traffic, validation calibration assigned near-zero fusion weight ($w \in \{0.00, 0.01, 0.02\}$), yielding $1{,}952.0$ frauds caught (exact tie with LightGBM; $-1.7$ vs.\ K20+Guard's $1{,}953.7$).
+\end{itemize}
+
+\paragraph{2.\ Graph-Aware GAN Fraud Augmentation on S-FFSD.}
+Following the GNN--GAN fraud-augmentation approach of Sravon and Sarwar~\cite{sravon2024gnngan}, we tested training a graph-conditioned Wasserstein GAN strictly on training-split frauds (2{,}090 labeled training frauds, 82 joint features, 32-dim graph conditioning; augmentation ratios $0.5\times, 1.0\times, 2.0\times$ selected on validation) on \textbf{S-FFSD} across 10 seeds (42--51). All three leak gates passed with exact $0.0$ delta, including Leak Gate~3 verifying that perturbing validation/test rows leaves generated synthetic frauds bit-for-bit unchanged. Despite clean training convergence, adding synthetic frauds \emph{degraded} both the full four-layer model and standalone causal LightGBM:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Full Architecture (validation-selected GAN ratio vs.\ baseline):} Top-5\% frauds caught dropped from \textbf{256.4 to 249.0} (\textbf{1 win / 0 ties / 9 losses} across 10 seeds), PR-AUC dropped from \textbf{0.8332 to 0.8244} (\textbf{2W / 0T / 8L}), and overall false alarms rose from \textbf{24.65 to 25.05/1k} (4W/0T/6L; calm FA unchanged at $0.06$/1k). Even with validation auto-gating, top-5\% frauds slipped to $250.8$ (1W/3T/6L) and PR-AUC to $0.8262$ (2W/3T/5L).
+  \item \textbf{Standalone Causal LightGBM (10-seed matched baseline):} Overall false alarms worsened on every single seed (\textbf{22.31 $\to$ 29.46/1k}, \textbf{0W / 0T / 10L}) and PR-AUC fell from \textbf{0.6993 to 0.6812} (2W/0T/8L; $0.6993$ is the same 10-seed re-trained ablation recipe as Section~\ref{sec:five_domain}'s $0.6992$, with the $0.0001$ difference from thread-count variation across the two standalone scripts, versus $0.6654$ for the single-seed scorecard reference), while top-5\% catch barely changed ($152.9 \to 153.5$, 4W/3T/3L).
+\end{itemize}
+Because GAN augmentation hurt S-FFSD consistently across seeds, it was rejected without running IEEE-CIS. Both negative results reinforce our main conclusion: on leak-free chronological splits, synthetic oversampling and extra recency ratios rarely beat well-calibrated causal features and validation-gated graph layers.
+
+\subsection{Standard Graph-Fraud Baselines Comparison}
+\label{sec:std_baselines}
+
+To situate RB-GNN+ alongside established graph-fraud and temporal-graph baselines, we ran CARE-GNN~\cite{dou2020caregnn}, PC-GNN~\cite{liu2021pcgnn}, GTAN~\cite{xiang2023gtan}, and TGN~\cite{rossi2020tgn} on the same chronological splits, seeds, causal features, and label-delay rules (S-FFSD train-only labels, IEEE-CIS 30-day delay, Elliptic++ prefix-only labels) used for causal LightGBM and RB-GNN+, and scored them with the same bank-terms metrics. Every completed baseline in Table~\ref{tab:std_baselines} passed Leak Gate~1 with an exact $0.0$ change in validation scores when all test rows were scrambled (compared with float32 tolerance $\le 8.94 \times 10^{-8}$ for the earlier rolling-window GTAN in Table~\ref{tab:sffsd_rolling}). Table~\ref{tab:std_baselines} reports the results.
+
+\paragraph{Implementations.}
+GTAN was ported from the authors' \texttt{AI4Risk/antifraud} repository (commit \texttt{65e583f}) from DGL to PyTorch/PyG, keeping the gated \texttt{TransformerConv}, \texttt{TransEmbedding}, and masked label propagation on a single full-graph $K{=}20$ causal edge set with strictly past edges and labels allowed by the delay rules; this 10-seed port differs in architecture, graph windowing, and seed set from the earlier 5-seed windowed $K{=}5$ GTAN-style diagnostic in Table~\ref{tab:sffsd_rolling}, so those two GTAN rows are not directly comparable. CARE-GNN follows \texttt{YingtongDou/CARE-GNN} (commit \texttt{a64ff75}), with its label-aware similarity predictor and reinforcement-learned filtering thresholds, which were frozen on the training data for evaluation so that Leak Gate~1 stays at $0.0$. PC-GNN follows \texttt{PonderLY/PC-GNN} (commit \texttt{9d7d7fae}), with its label-balanced node sampler and similarity-based neighbor selection. TGN uses PyTorch Geometric's \texttt{TGNMemory} (PyTorch 2.14.1, PyG 2.8.1), which implements the memory module of \texttt{twitter-research/tgn}, and streams transactions in strict chronological order, predicting each chunk before updating memory. On IEEE-CIS, all baselines received the same \texttt{D\_30d\_no\_v} causal features as LightGBM and RB-GNN+.
+
+\begin{table}[htbp]
+\centering
+\caption{RB-GNN+ against causal LightGBM and standard fraud and temporal GNN baselines under identical chronological splits, label-delay rules, and bank-terms scoring (means across seeds). All completed models pass Leak Gate~1 with an exact $0.0$ future-perturbation change. Best value per dataset in \textbf{bold}. FA/1k = false alarms per 1{,}000 normal transactions at the validation 95th-percentile threshold. On S-FFSD and IEEE-CIS, the LightGBM row is the cached single-seed scorecard reference (the matched 10-seed S-FFSD causal LightGBM reaches $0.6992$ PR-AUC and $152.9$ top-5\% frauds).}
+\label{tab:std_baselines}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+\textbf{Dataset (seeds)} & \textbf{Model} & \textbf{Top-5\% Frauds} & \textbf{All FA / 1k} & \textbf{Calm FA / 1k} & \textbf{PR-AUC} \\
+\midrule
+\multirow{7}{*}{S-FFSD (10)}
+  & LightGBM (causal) & 154.0 & 36.92 & 0.61 & 0.6654 \\
+  & RB-GNN+ (K20 + Guard) & 253.0 & 38.17 & 0.30 & 0.8159 \\
+  & \textbf{RB-GNN+ (FULL)} & 256.4 & 24.65 & \textbf{0.06} & \textbf{0.8332} \\
+  & GTAN (leak-free)~\cite{xiang2023gtan} & 108.2 & 65.52 & 123.10 & 0.5040 \\
+  & CARE-GNN~\cite{dou2020caregnn} & 57.3 & \textbf{8.26} & 4.14 & 0.4344 \\
+  & PC-GNN~\cite{liu2021pcgnn} & 96.5 & 23.77 & 41.32 & 0.4951 \\
+  & TGN~\cite{rossi2020tgn} & \textbf{266.3} & 54.42 & 5.73 & 0.7900 \\
+\midrule
+\multirow{7}{*}{IEEE-CIS (3)}
+  & LightGBM (causal, 30d) & 1,952.0 & 35.85 & 34.81 & \textbf{0.6109} \\
+  & RB-GNN+ (K20 + Guard) & \textbf{1,953.7} & 35.64 & \textbf{34.57} & 0.6108 \\
+  & \textbf{RB-GNN+ (FULL, $\alpha{=}0$)} & \textbf{1,953.7} & 35.64 & \textbf{34.57} & 0.6108 \\
+  & GTAN (leak-free)~\cite{xiang2023gtan} & 1,656.7 & 41.82 & 47.01 & 0.4622 \\
+  & CARE-GNN~\cite{dou2020caregnn} & 1,716.0 & \textbf{35.24} & 37.15 & 0.5051 \\
+  & PC-GNN~\cite{liu2021pcgnn} & 1,722.3 & 38.25 & 40.17 & 0.4984 \\
+  & TGN~\cite{rossi2020tgn} & \multicolumn{4}{c}{\textit{not completed within 60-min CPU budget}} \\
+\midrule
+\multirow{7}{*}{Elliptic++ (5)}
+  & LightGBM (causal) & \textbf{737.0} & \textbf{0.00} & \textbf{0.00} & \textbf{0.7851} \\
+  & RB-GNN+ (K20 + Guard) & \textbf{737.0} & \textbf{0.00} & \textbf{0.00} & \textbf{0.7851} \\
+  & \textbf{RB-GNN+ (FULL)} & 736.6 & \textbf{0.00} & \textbf{0.00} & 0.7849 \\
+  & GTAN (leak-free)~\cite{xiang2023gtan} & 592.4 & 0.06 & \textbf{0.00} & 0.6329 \\
+  & CARE-GNN~\cite{dou2020caregnn} & 589.4 & 0.05 & \textbf{0.00} & 0.6284 \\
+  & PC-GNN~\cite{liu2021pcgnn} & 606.4 & 0.10 & 0.12 & 0.6602 \\
+  & TGN~\cite{rossi2020tgn} & \multicolumn{4}{c}{\textit{N/A (one-time Bitcoin transactions)}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Static fraud GNNs trail causal LightGBM under leak-free chronological splits.}
+On all three datasets, GTAN, CARE-GNN, and PC-GNN fall well behind both causal LightGBM and full RB-GNN+ in PR-AUC: $0.4344$--$0.5040$ on S-FFSD, versus $0.6992$ for 10-seed causal LightGBM ($0.6654$ single-seed scorecard reference) and $0.8332$ for RB-GNN+; $0.4622$--$0.5051$ on IEEE-CIS, versus $0.6109$ and $0.6108$; and $0.6284$--$0.6602$ on Elliptic++, versus $0.7851$ and $0.7849$. They also catch fewer frauds in the top-5\% budget on every dataset. Without access to future labels, static neighbor aggregation does not track sudden fraud waves well, and on S-FFSD, GTAN and PC-GNN raise $123.10$ and $41.32$ calm-period false alarms per 1{,}000 normal transactions. One exception is worth noting: on S-FFSD and IEEE-CIS, CARE-GNN has the lowest overall false-alarm rate ($8.26$ and $35.24$ per 1{,}000), but it catches far fewer frauds in the top 5\% ($57.3$ vs.\ $256.4$ on S-FFSD, and $1{,}716.0$ vs.\ $1{,}953.7$ on IEEE-CIS).
+
+\paragraph{Temporal memory is strong on fraud waves, but costs false alarms.}
+TGN is the strongest external baseline on S-FFSD, where fraud arrives in waves. It reaches $0.7900$ PR-AUC and catches \emph{more} frauds in the top-5\% budget than full RB-GNN+ ($266.3$ vs.\ $256.4$). Full RB-GNN+, however, ranks better overall ($0.8332$ vs.\ $0.7900$ PR-AUC, winning 8 of 10 seeds), cuts overall false alarms by more than half ($24.65$ vs.\ $54.42$ per 1{,}000), and cuts calm-period false alarms from $5.73$ to $0.06$ per 1{,}000, which we attribute to the calm-period guard.
+
+\paragraph{Steady datasets.}
+On IEEE-CIS and Elliptic++, full RB-GNN+ essentially ties causal LightGBM ($0.6108$ vs.\ $0.6109$ and $0.7849$ vs.\ $0.7851$ PR-AUC), while clearly beating the three static fraud GNNs. TGN is structurally not applicable on Elliptic++, where each node is a one-time Bitcoin transaction rather than a recurring account.
+
+\paragraph{Scope.}
+TGN on IEEE-CIS was not completed within the 60-minute CPU budget (seed-42 tuning finished, but no test evaluation was run), so no IEEE-CIS TGN result is reported. The standard baselines were not run on IBM AML (about 5 million rows) within the available CPU budget, and PaySim was not included in this comparison.
+
+\FloatBarrier
+
+\subsection{Diagnostic Study: Cold-Start vs.\ Familiar Slice Analysis}
+\label{sec:coldstart}
+
+To explain \emph{why} relational message passing helps strongly on S-FFSD while causal LightGBM dominates Elliptic++ and IEEE-CIS on primary splits, Table~\ref{tab:cold_start} and Figure~\ref{fig:cold_start} summarize our earlier single-split backbone decomposition into \emph{cold-start} (previously unseen entity pairs, addresses, or user IDs) versus \emph{familiar} slices with exact fraud denominators.
+
+\begin{table}[t]
+\centering
+\caption{Diagnostic cold-start vs.\ familiar slice recall and precision at the global 5\% alert budget (earlier single-split backbone ablation with exact fraud denominators).}
+\label{tab:cold_start}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Dataset / Slice} & \textbf{Frauds / $N$} & \textbf{LightGBM (Full)} & \textbf{Gated GNN} & \textbf{Fusion} & \textbf{GNN Prec@5\%} \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{S-FFSD (Source, Target) Pairs}} \\
+New Pair (Cold-Start) & 2,057 / 3,098 & 2 (0.10\%) & \textbf{173 (8.41\%)} & 3 (0.15\%) & 97.7\% \\
+Familiar Pair & 337 / 3,061 & 152 (45.1\%) & 54 (16.0\%) & \textbf{155 (46.0\%)} & 41.2\% \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Elliptic++ Bitcoin Addresses}} \\
+Cold-Start Address & 1,037 / 9,426 & \textbf{728 (70.2\%)} & 613 (59.1\%) & 727 (70.1\%) & 76.6\% \\
+Familiar Address & 46 / 7,244 & \textbf{4 (8.7\%)} & 2 (4.3\%) & 2 (4.3\%) & 5.9\% \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{IEEE-CIS User IDs (\texttt{uid})}} \\
+New UID (Cold-Start) & 608 / 32,665 & 419 (68.9\%) & 225 (37.0\%) & \textbf{421 (69.2\%)} & 35.6\% \\
+Familiar UID & 2,475 / 55,916 & 1,533 (61.9\%) & 1,259 (50.9\%) & \textbf{1,546 (62.5\%)} & 33.2\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_cold_start_slices.pdf}
+\caption{Cold-start vs.\ familiar slice recall at the global 5\% alert budget across S-FFSD, Elliptic++, and IEEE-CIS with exact slice fraud denominators (backbone diagnostic). Causal message passing in RB-GNN+ rescues unseen S-FFSD pairs where tabular pair history is absent, whereas rich transaction-level attributes enable LightGBM to lead cold-start slices on Elliptic++ and IEEE-CIS.}
+\label{fig:cold_start}
+\end{figure}
+
+On S-FFSD, $85.9\%$ of test frauds ($2{,}057 / 2{,}394$) occur on previously unseen \texttt{(Source, Target)} pairs. Relying heavily on historical pair and source statistics, LightGBM allocates only $6$ of its $308$ alerts to new pairs and catches just \textbf{2 / 2,057 (0.10\% recall)}. In contrast, Gated RB-GNN+ propagates risk across shared targets and recent temporal neighborhoods, allocating $177$ alerts to new pairs and catching \textbf{173 / 2,057 (8.41\% recall at 97.7\% precision)}. Conversely, on Elliptic++ (166 local/aggregated transaction features) and IEEE-CIS (283+ card/device/Vesta features), rich per-transaction attributes already expose cold-start anomalies without multi-hop propagation, so LightGBM leads cold-start recall by $+11.1$ and $+31.9$ percentage points, respectively.
+
+\subsection{Diagnostic Study: Multi-Seed Rolling Windows, Causal Gate Ablation, and Leak-Free GTAN}
+\label{sec:rolling}
+
+Single chronological splits can mask non-stationary regime shifts. Figure~\ref{fig:rolling} and Tables~\ref{tab:sffsd_rolling}--\ref{tab:cross_rolling} evaluate the RB-GNN+ causal-gate backbone across three expanding chronological windows (W1, W2, W3) on S-FFSD (5 paired seeds), Elliptic++ (3 paired seeds), and IEEE-CIS (3 seeds W1, 2 seeds W2, 1 seed W3).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_rolling_trajectories.pdf}
+\caption{Rolling-window test PR-AUC trajectories (mean $\pm$ std across paired seeds) for the causal-gate backbone ablation on (a) S-FFSD (5 seeds), (b) Elliptic++ (3 seeds), and (c) IEEE-CIS (3/2/1 seeds). Across all three domains, the winning model family switches over time, while the learned causal gate consistently outperforms the ungated GNN backbone.}
+\label{fig:rolling}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{S-FFSD 5-seed rolling-window backbone ablation (mean $\pm$ std) across W1 ($K_{5\%}{=}273$), W2 ($K_{5\%}{=}264$), and W3 ($K_{5\%}{=}308$). Paired block-bootstrap 95\% CIs for $\Delta$PR-AUC are relative to \texttt{LGBM\_Full} (for GTAN, relative to \texttt{GNN\_Gate}).}
+\label{tab:sffsd_rolling}
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}l|rrl|rrl|rrl@{}}
+\toprule
+& \multicolumn{3}{c|}{\textbf{W1 (6.41\% fraud, $N{=}5{,}461$)}} & \multicolumn{3}{c|}{\textbf{W2 (12.28\% fraud, $N{=}5{,}278$)}} & \multicolumn{3}{c}{\textbf{W3 (38.87\% fraud, $N{=}6{,}159$)}} \\
+\textbf{Model} & \textbf{Test PR} & \textbf{@5\%} & \textbf{95\% CI} & \textbf{Test PR} & \textbf{@5\%} & \textbf{95\% CI} & \textbf{Test PR} & \textbf{@5\%} & \textbf{95\% CI} \\
+\midrule
+LGBM (Full) & 0.2548$\pm$.008 & 78.0 & Ref. & 0.4799$\pm$.064 & 151.4 & Ref. & 0.7051$\pm$.024 & 152.8 & Ref. \\
+LGBM (Recent S2) & 0.2543$\pm$.010 & 82.8 & [$-$.031, $+$.027] & 0.4947$\pm$.028 & 154.2 & [$-$.027, $+$.034] & \textbf{0.7060}$\pm$.018 & 148.6 & [$-$.036, $+$.020] \\
+GNN (Ungated) & 0.2370$\pm$.012 & 83.6 & [$-$.056, $+$.029] & 0.3733$\pm$.018 & 128.4 & [$-$.165, $-$.064] & 0.5739$\pm$.036 & 126.4 & [$-$.213, $-$.038] \\
+GNN (Frozen Gate) & 0.2972$\pm$.012 & 96.8 & [$+$.003, $+$.090] & 0.3860$\pm$.031 & 118.4 & [$-$.144, $-$.031] & 0.7043$\pm$.033 & 143.0 & [$-$.020, $+$.074] \\
+GNN (Learned Gate) & \textbf{0.3162}$\pm$.025 & \textbf{106.4} & \textbf{[$+$.029, $+$.113]} & 0.3918$\pm$.040 & 116.8 & [$-$.127, $-$.034] & 0.7033$\pm$.041 & 150.0 & [$-$.036, $+$.064] \\
+Two-Stage Fusion & 0.2980$\pm$.026 & 93.4 & [$+$.027, $+$.079] & \textbf{0.5156}$\pm$.062 & \textbf{163.0} & [$-$.016, $+$.079] & 0.6694$\pm$.071 & 152.6 & [$-$.040, $+$.018] \\
+\midrule
+GTAN (Leak-Free) & 0.1021$\pm$.013 & 26.6 & [$-$.282, $-$.205]$^\dagger$ & 0.2146$\pm$.048 & 78.2 & [$-$.287, $-$.146]$^\dagger$ & 0.7059$\pm$.099 & \textbf{228.2} & [$-$.015, $+$.127]$^\dagger$ \\
+\bottomrule
+\multicolumn{10}{@{}p{0.98\textwidth}@{}}{\footnotesize $^\dagger$GTAN 95\% CI is $\Delta$PR-AUC relative to \texttt{GNN\_Gate} (per-seed GTAN W3 frauds@5\%: [245, 103, 281, 251, 261]).}
+\end{tabular}
+\end{table}
+
+\paragraph{Causal Gate Ablation and GTAN Comparison.}
+Across all three S-FFSD windows (Table~\ref{tab:sffsd_rolling}), the learned causal gate lifts PR-AUC over the identical ungated GNN backbone by $+0.0792$ (W1), $+0.0185$ (W2), and $+0.1294$ (W3). Against our strictly leak-free GTAN implementation~\cite{xiang2023gtan}, \texttt{GNN (Learned Gate)} catches \textbf{4$\times$ more frauds@5\% on W1} ($106.4$ vs.\ $26.6$) and \textbf{1.5$\times$ more on W2} ($116.8$ vs.\ $78.2$). On W3, GTAN matches mean PR-AUC ($0.7059$) with higher mean 5\% catch ($228.2$), but suffers $2.4\times$ larger seed variance ($\pm 0.0987$ vs.\ $\pm 0.0407$, per-seed catches swinging from $103$ to $281$) and poor validation PR-AUC ($0.2555$).
+
+\begin{table}[t]
+\centering
+\caption{Cross-domain rolling-window backbone ablation on Elliptic++ (3 seeds across W1--W3) and IEEE-CIS (3 seeds W1, 2 seeds W2, 1 seed W3). Bold denotes highest test PR-AUC and Frauds@5\% per window.}
+\label{tab:cross_rolling}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{@{}l|rr|rr|rr@{}}
+\toprule
+& \multicolumn{2}{c|}{\textbf{Window 1 (W1)}} & \multicolumn{2}{c|}{\textbf{Window 2 (W2)}} & \multicolumn{2}{c}{\textbf{Window 3 (W3)}} \\
+\textbf{Model} & \textbf{Test PR-AUC} & \textbf{Frauds@5\%} & \textbf{Test PR-AUC} & \textbf{Frauds@5\%} & \textbf{Test PR-AUC} & \textbf{Frauds@5\%} \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Elliptic++ (3 seeds; W1: $t_{23\text{--}28}$, 513 frauds; W2: $t_{29\text{--}34}$, 920 frauds; W3: $t_{35\text{--}49}$, 1,083 frauds)}} \\
+LGBM (Raw) & \textbf{0.9127}$\pm$0.0080 & \textbf{196.0} & 0.9232$\pm$0.0094 & \textbf{231.3} & 0.7697$\pm$0.0016 & 728.3 \\
+LGBM (GuardedCluster C4) & 0.8682$\pm$0.0053 & \textbf{196.0} & 0.8843$\pm$0.0181 & 229.0 & \textbf{0.7784}$\pm$0.0018 & 736.7 \\
+LGBM (Recent S2) & 0.7389$\pm$0.0023 & \textbf{196.0} & 0.9173$\pm$0.0022 & 229.3 & 0.7762$\pm$0.0003 & \textbf{739.0} \\
+GNN (Ungated) & 0.6487$\pm$0.1365 & 148.3 & 0.9005$\pm$0.0348 & 220.0 & 0.6137$\pm$0.0315 & 588.3 \\
+GNN (Learned Gate) & 0.7868$\pm$0.1045 & 176.0 & \textbf{0.9404}$\pm$0.0015 & 230.0 & 0.6583$\pm$0.0199 & 603.3 \\
+Two-Stage Fusion & 0.7620$\pm$0.0026 & 195.7 & 0.9088$\pm$0.0098 & 222.0 & 0.7763$\pm$0.0022 & 737.3 \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{IEEE-CIS (30d delay; $N{=}88{,}581$, $K_{5\%}{=}4{,}429$; W1: 3,232 frauds [3s]; W2: 3,575 [2s]; W3: 3,083 [1s])}} \\
+LGBM (Base283) & 0.4925$\pm$0.0028 & \textbf{1,699.7} & 0.5602$\pm$0.0002 & 2,014.0 & 0.4982 & 1,671.0 \\
+LGBM (Base+B, no labels) & \textbf{0.4971}$\pm$0.0029 & 1,671.3 & 0.5630$\pm$0.0050 & 2,044.5 & 0.5055 & 1,696.0 \\
+LGBM (FullCausal 30d) & 0.3366$\pm$0.0244 & 1,138.3 & 0.4453$\pm$0.0408 & 1,667.5 & \textbf{0.6154} & \textbf{1,984.0} \\
+LGBM (Recent S2) & 0.3068$\pm$0.0139 & 1,079.0 & 0.6280$\pm$0.0049 & 2,220.5 & 0.5945 & 1,925.0 \\
+GNN (Ungated) & 0.3256$\pm$0.0024 & 1,283.7 & 0.4294$\pm$0.0272 & 1,595.0 & 0.4309 & 1,499.0 \\
+GNN (Learned Gate) & 0.3362$\pm$0.0118 & 1,325.0 & 0.4509$\pm$0.0220 & 1,674.0 & 0.4132 & 1,460.0 \\
+Two-Stage Fusion & 0.3692$\pm$0.0074 & 1,240.7 & \textbf{0.6404}$\pm$0.0017 & \textbf{2,262.0} & 0.5936 & 1,919.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Non-Stationary Winner-Switching on Elliptic++ and IEEE-CIS.}
+Table~\ref{tab:cross_rolling} confirms that model dominance shifts across time within the same domain. On \textbf{Elliptic++}, \texttt{LGBM (Raw)} wins W1 ($0.9127$), \texttt{GNN (Learned Gate)} wins W2 ($0.9404 \pm 0.0015$ vs.\ $0.9232$), and \texttt{LGBM (GuardedCluster C4)} wins W3 ($0.7784$); importantly, the learned causal gate beats the ungated GNN across \emph{all three} windows ($+0.1381$, $+0.0399$, $+0.0446$). On \textbf{IEEE-CIS}, models without 30-day delayed label features win W1 (\texttt{Base+B} $0.4971$), Two-Stage Fusion wins W2 ($0.6404$), and \texttt{LGBM (FullCausal 30d)} leads W3 ($0.6154$) once multi-month resolved chargeback history accumulates.
+
+\subsection{Label-Delay Sensitivity and Validation-Based Model Selection}
+\label{sec:delay_val}
+
+Figure~\ref{fig:delay_budgets}(a) sweeps chargeback verification delay $\Delta_{\text{delay}} \in \{0, 1, 7, 30\}$ days for \texttt{LGBM\_FullCausal} on IEEE-CIS. Assuming unrealistic 0-day labels inflates apparent PR-AUC by $+0.49$ on W1 ($0.8279 \to 0.7065 \to 0.6423 \to 0.3366$) and $+0.38$ on W2 ($0.8260 \to 0.7227 \to 0.6403 \to 0.4453$), whereas on W3 (413k training rows with mature resolved history) the curve stabilizes ($0.5892 \to 0.6024 \to 0.6136 \to 0.6154$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_delay_and_budgets.pdf}
+\caption{(a) IEEE-CIS chargeback label-delay sensitivity across rolling windows W1--W3: 0-day label assumptions inflate PR-AUC by up to $+0.49$ on early windows, whereas mature resolved history (W3) eliminates the gap. (b) Earlier single-split backbone 5\% alert-budget recall across five domains (prior to adding the $K{=}20$ GRU, long-range residual stage, and calm-period guard; see Table~\ref{tab:five_domain} for the updated full-architecture scorecard).}
+\label{fig:delay_budgets}
+\end{figure}
+
+Table~\ref{tab:val_sel} tests whether selecting the highest validation PR-AUC model before each test window reliably tracks regime switches. Validation routing succeeds on S-FFSD W1--W3, Elliptic++ W1 \& W3, and IEEE-CIS W2, but fails on \textbf{IEEE-CIS W1} where \texttt{LGBM\_Recent\_S2} scores $0.7090$ on validation yet collapses to $0.3068$ on test ($-0.1903$ regret vs.\ \texttt{Base+B}), demonstrating why validation routing and shrinkage guards are critical under delayed labels.
+
+\begin{table}[t]
+\centering
+\caption{Pre-deployment validation-based model selection across all nine rolling windows (per-seed selection by validation PR-AUC). $\Delta$ vs.\ Oracle measures test regret; $\Delta$ vs.\ Fixed LGBM compares against always deploying the primary LightGBM baseline.}
+\label{tab:val_sel}
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}ll|llll|rr@{}}
+\toprule
+\textbf{Domain} & \textbf{Win} & \textbf{Val-Selected (Per Seed)} & \textbf{Sel.\ Test PR} & \textbf{Oracle Winner} & \textbf{Oracle PR} & \textbf{vs.\ Oracle} & \textbf{vs.\ Fixed LGBM} \\
+\midrule
+\multirow{3}{*}{S-FFSD}
+  & W1 & GNN\_Learned (3/5), Frozen (2/5) & 0.3162 & GNN\_LearnedGate & 0.3162 & 0.0000 & \textbf{+0.0614} \\
+  & W2 & Fusion (4/5), GNN\_Learned (1/5) & 0.5156 & Fusion & 0.5156 & 0.0000 & \textbf{+0.0357} \\
+  & W3 & LGBM\_Full (3/5), S2 (1), Fus (1) & 0.7051 & LGBM\_Recent\_S2 & 0.7060 & $-$0.0009 & 0.0000 \\
+\midrule
+\multirow{3}{*}{Elliptic++}
+  & W1 & LGBM\_Raw (3/3) & 0.9127 & LGBM\_Raw & 0.9127 & 0.0000 & 0.0000 \\
+  & W2 & LGBM\_Raw (2/3), Fusion (1/3) & 0.9218 & GNN\_LearnedGate & 0.9404 & $-$0.0186 & $-$0.0014 \\
+  & W3 & LGBM\_Cluster\_C4 (3/3) & 0.7784 & LGBM\_Cluster\_C4 & 0.7784 & 0.0000 & \textbf{+0.0087} \\
+\midrule
+\multirow{3}{*}{IEEE-CIS}
+  & W1 & LGBM\_Recent\_S2 (3/3) & 0.3068 & LGBM\_Base+B & 0.4971 & \textbf{$-$0.1903} & $-$0.1857$^*$ \\
+  & W2 & LGBM\_Recent\_S2 (2/2) & 0.6280 & Fusion & 0.6404 & $-$0.0124 & \textbf{+0.0678}$^*$ \\
+  & W3 & Fusion (1/1) & 0.5936 & LGBM\_FullCausal & 0.6154 & $-$0.0218 & $+$0.0954$^*$ \\
+\bottomrule
+\multicolumn{8}{@{}p{0.98\textwidth}@{}}{\footnotesize $^*$For IEEE-CIS, Fixed LGBM is \texttt{LGBM\_Base283}; vs.\ \texttt{FullCausal 30d}, W1/W2/W3 deltas are $-0.0298$, $+0.1827$, $-0.0218$.}
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+\subsection{Limitations and Reproducibility}
+We document five limitations:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Limited Gains on Steady Real Card Data (IEEE-CIS):} On IEEE-CIS, causal LightGBM with 30-day delayed entity features already does almost all the work. Neither the T-GRAB A/B/C residual layer ($\alpha = 0$ on 3/3 seeds) nor the short-vs-long contrast features / dual-branch neural encoder (Section~\ref{sec:negative_result}) improved top-5\% fraud capture over the strong tabular baseline.
+  \item \textbf{IBM AML Calm-Period False Alarms:} While Stage-2 improved IBM AML PR-AUC in 3/3 seeds ($0.7560 \to 0.7718$) and caught $+3.0$ more frauds at top-5\%, calm-period false alarms increased from $53.23$ for K20+Guard to $62.96$ per 1{,}000 normal transactions (still below unguarded Old K5's $65.53$/1k, but above LightGBM's $50.01$/1k).
+  \item \textbf{Elliptic++ Guard Conservatism:} On Elliptic++, the calm-period guard stays closed and Stage-2 turns off on 4/5 seeds ($736.6$ frauds caught vs.\ $737.0$ for LightGBM), whereas unguarded Old K5 caught $745.4$ illicit transactions ($0.7901$ PR-AUC).
+  \item \textbf{Simulator, Partial-Label, and Seed-Variance Caveats:} PaySim contains a simulator balance-drain artifact ($1.0000$ PR-AUC for LightGBM) and is never extrapolated to real payment networks. S-FFSD is simulated and partially labeled (6{,}159 of 15{,}577 W3 rows labeled with a prevalence jump from $11.84\%$ to $38.87\%$), and its 10-seed top-5\% fraud catch exhibits wide per-seed variance ($147$--$301$ for FULL, driven by the underlying $K{=}20$ GRU seeds), making multi-seed ensembling advisable in production.
+  \item \textbf{Offline Evaluation and Benchmark Scope:} Retrospective alert-budget rankings do not model investigator selection bias. The CPU latency benchmark (Section~\ref{sec:deployment}) ran while other jobs loaded the machine, and IEEE-CIS throughput beyond two workers was not measured because of memory limits. In the standard-baseline comparison (Table~\ref{tab:std_baselines}), TGN on IEEE-CIS was not completed within the CPU budget, and the baselines were not run on IBM AML or PaySim. A direct comparison against a simple recency-only baseline (such as an EdgeBank-style time-window heuristic) is planned for a future version.
+\end{enumerate}
+
+\section{Conclusion and Future Directions}
+\label{sec:conclusion}
+
+We tested a simple question under strict, leak-free rules: when do temporal graph layers genuinely help financial fraud detection, and when is a strong causal LightGBM already enough? Across five public financial benchmarks audited by automated future-perturbation, label-delay, and guard-causality checks (all passing with exact $\max|\Delta| = 0.0$), the answer depends on the structure of the fraud.
+
+Graph layers help most where fraud arrives in waves or moves through connected accounts. On the \textbf{S-FFSD} payment-fraud benchmark (10 seeds), the full staged RB-GNN+ architecture lifts PR-AUC to $0.8332$ from $0.6992$ for 10-seed causal LightGBM (and $0.8246$ for matched-base K20+Guard; $0.8159$ cached-base), catches $256.4$ vs.\ $152.9$ frauds in the top-5\% alert budget ($252.0$ matched-base K20+Guard), cuts overall false alarms by $23\%$ compared with matched-base K20+Guard ($24.65$ vs.\ $32.08$ per 1{,}000 normal transactions, 9/10 wins and 1 tie; $35\%$ vs.\ cached-base K20+Guard's $38.17$/1k), and ties matched-base calm-period false alarms at $0.06$/1k (vs.\ $0.30$/1k cached-base, while 10-seed LightGBM sits at $22.31$/1k overall and $0.00$/1k calm). On multi-hop money laundering (\textbf{IBM AML}, 3 seeds), it gives a smaller gain, lifting PR-AUC to $0.7718$ from $0.7544$ ($1{,}457.0$ vs.\ $1{,}454.0$ frauds), with the clear trade-off that calm-period false alarms rise from $53.23$ for K20+Guard (and $50.01$ for causal LightGBM) to $62.96$/1k. On the other three benchmarks (\textbf{IEEE-CIS}, \textbf{Elliptic++}, and \textbf{PaySim}), temporal graph layers add nothing: causal LightGBM already captures the signal, and the validation-shrunk long-range stage switches itself off ($\alpha = 0$ on 3/3, 4/5, and 3/3 seeds), leaving PR-AUC neutral. Our two rejected interventions (short-vs-long contrast branches on IEEE-CIS and graph-aware GAN augmentation on S-FFSD) and our leak-free comparisons against GTAN, CARE-GNN, PC-GNN, and TGN point to the same lesson: honest, bank-terms evaluation separates real gains from artifacts. Under the same leak-free splits, static fraud GNNs trail causal LightGBM on S-FFSD, IEEE-CIS, and Elliptic++, while TGN catches slightly more top-5\% frauds on S-FFSD ($266.3$ vs.\ $256.4$) at lower PR-AUC ($0.7900$ vs.\ $0.8332$) and more than twice the overall false alarms.
+
+\paragraph{Takeaway for Financial Institutions.}
+A bank should not adopt graph neural networks blindly. On steady, attribute-rich transaction streams, a well-built causal LightGBM is often sufficient on its own. Graph layers help most where fraud arrives in waves or links many people, accounts, or devices together---as seen on S-FFSD and, more modestly, on IBM AML. Because the system uses validation data to set the shrink factor $\alpha$ on the long-range residual---turning that layer off ($\alpha = 0$) whenever it does not help---a bank that keeps the staged fusion in its pipeline loses little on steady domains while gaining accuracy on connected, bursty fraud. That trade-off is not zero-cost: the graph stages add scoring time, and on IBM AML calm-period false alarms increase ($62.96$ vs.\ $53.23$ for K20+Guard and $50.01$ for causal LightGBM per 1{,}000 normal transactions), so deployment still calls for monitoring both latency and quiet-period alert rates.
+
+\paragraph{Code and Artifact Availability.} The code accompanying this paper is released at \url{https://github.com/Kingpin139/rb-gnn-plus-paper}. The full development history of RB-GNN+ / Hybrid Fraud Intelligence is preserved at \url{https://github.com/Kingpin139/hybrid-fraud-intelligence}. The leak-free evaluation harness is at \url{https://github.com/Kingpin139/leakfree-fraudeval}, and benchmark results are at \url{https://huggingface.co/Kingpin139/rb-gnn-plus-fraud-detection}.
+
+\paragraph{Future Directions.}
+Four directions naturally follow from this study:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Incorporating Financial-Crime Typologies into Graph Construction:} Encoding structured domain priors, such as mule-hub fan-in/fan-out patterns and device-takeover loan sequences, into strictly causal edge definitions and typed message passing.
+  \item \textbf{Connected Mobile-Money and Digital-Lending Data:} Testing this leak-free evaluation protocol and staged architecture on real connected mobile-money and digital-lending fraud patterns, including shadow-mode banking pilots that measure live latency, investigator feedback, and alert precision under real label delays.
+  \item \textbf{Privacy-Preserving Cross-Institution Detection:} As longer-term future work, exploring privacy-preserving setups in which financial institutions can detect cross-entity fraud patterns without sharing raw customer data with outside parties.
+  \item \textbf{Task-Aligned Temporal Graph Design:} Temporal graph learning remains a young field with no single best architecture, and the edges present in a transaction graph do not always match the detection task. Developing principled ways to test when graph edges carry task-relevant signal---and to disable graph layers automatically when they do not---remains an open research problem.
+\end{enumerate}
+
+\section*{Acknowledgments}
+The author thanks Shenyang (Andy) Huang for helpful research advice on separating recency from long-range temporal dependencies, which motivated the sequential long-range residual layer evaluated in this work; any errors and all design choices remain solely the author's responsibility.
+
+\section*{Use of Generative AI}
+This work was carried out with substantial assistance from generative AI tools, including Grok Bot. Under the author's direction, these tools were used to write and test code, run experiments, analyze results, and draft and edit this manuscript. The author defined the project's goals and direction and takes full responsibility for all of its contents.
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}

@@ -10,6 +10,11 @@ by Tanvir Mahtab ([ORCID 0009-0000-7343-7527](https://orcid.org/0009-0000-7343-7
 
 > This is the code repository cited by the paper. It starts from a fresh history and contains the model and pipeline code, the leak-free evaluation tests, and the scripts used for the paper's experiments. The full development history, with every code commit and its original date from 27 November 2026 onward, is kept in [Kingpin139/hybrid-fraud-intelligence](https://github.com/Kingpin139/hybrid-fraud-intelligence). The paper is published on Figshare: [10.6084/m9.figshare.35536399](https://doi.org/10.6084/m9.figshare.35536399).
 
+## Paper
+
+- Current paper (19 pages, the revised 2 January 2027 version, same as Figshare version 2): [`paper/RB-GNN-plus_Paper.pdf`](paper/RB-GNN-plus_Paper.pdf), with its LaTeX source in [`paper/source/`](paper/source/).
+- Earlier version of the paper (16 pages, the version first published on Figshare): [`earlier_versions/RB-GNN-plus_Paper_earlier_version_v1.pdf`](earlier_versions/RB-GNN-plus_Paper_earlier_version_v1.pdf), kept for the record.
+
 ## What this is
 
 Real-time fraud and anti-money-laundering (AML) systems have to do two things at once: use the long history of established accounts, and catch fraud that arrives in waves, in new accounts, or through chains of mule accounts, without flooding investigators with false alarms during quiet periods.
@@ -33,8 +38,8 @@ Mean over seeds. "Frauds caught" counts frauds among the top 5% highest-scored t
 
 | Dataset (seeds) | Model | Frauds caught (top 5%) | All FA / 1k | Calm-period FA / 1k | PR-AUC | Stage-3 weight alpha |
 |---|---|---:|---:|---:|---:|---:|
-| S-FFSD (10) | LightGBM | 154.0 | 36.92 | 0.61 | 0.6654 | - |
-| | K=20 + guard | 253.0 | 38.17 | 0.30 | 0.8159 | - |
+| S-FFSD (10) | LightGBM (10-seed) | 152.9 | 22.31 | 0.00 | 0.6992 | - |
+| | K=20 + guard (matched 10-seed base) | 252.0 | 32.08 | 0.06 | 0.8246 | - |
 | | **Full RB-GNN+** | **256.4** | **24.65** | **0.06** | **0.8332** | 1.36 |
 | IBM AML, HI-Small (3) | LightGBM + money-flow features | 1,454.0 | 68.49 | 50.01 | 0.7544 | - |
 | | K=20 + guard | 1,454.0 | 71.79 | 53.23 | 0.7560 | - |
@@ -48,14 +53,27 @@ Mean over seeds. "Frauds caught" counts frauds among the top 5% highest-scored t
 | PaySim (3), sanity check | LightGBM | 4,010.0 | 43.10 | 48.83 | 1.0000 | - |
 | | **Full RB-GNN+** | **4,010.0** | **43.10** | **48.83** | **1.0000** | 0.00 |
 
-**In short:** the full system helps where fraud comes in waves (S-FFSD) or moves through multi-hop chains (IBM AML). Where it adds nothing (IEEE-CIS, Elliptic++, PaySim), the long-range stage switches itself off (alpha = 0), so results stay the same as the previous version.
+**In short:** the full system helps where fraud comes in waves (S-FFSD) or moves through multi-hop chains (IBM AML). On IEEE-CIS, Elliptic++ and PaySim, the long-range stage switches itself off on validation (alpha = 0 on 3/3, 4/5 and 3/3 seeds), keeping PR-AUC neutral.
 
 **Honest caveats**
 
-- On S-FFSD the gain in top-5% frauds caught over K=20 + guard is small and not statistically significant (3 wins / 3 ties / 4 losses). The clear gains are fewer false alarms (-35%) and better ranking (PR-AUC, 10/10 seeds).
-- On IBM AML, calm-period false alarms rose from 53.23 to 62.96 per 1,000 normal transactions (still below the older unguarded K=5 model, 65.53).
+- On S-FFSD, compared with K=20 + guard on the same 10-seed LightGBM base, the full system reduces overall false alarms by 23% (24.65 vs. 32.08 per 1,000; 9 wins / 1 tie). It has higher PR-AUC on 8/10 seeds. The gain in top-5% frauds caught is small (256.4 vs. 252.0; 4 wins / 3 ties / 3 losses), and calm-period false alarms are tied at 0.06 per 1,000.
+- On S-FFSD, the 10-seed LightGBM raises slightly fewer overall false alarms than the full system (22.31 vs. 24.65 per 1,000), but catches fewer top-5% frauds (152.9 vs. 256.4) and has lower PR-AUC (0.6992 vs. 0.8332).
+- On IBM AML, calm-period false alarms are 62.96 per 1,000 normal transactions, compared with 53.23 for K=20 + guard and 50.01 for LightGBM (still below the older unguarded K=5 model, 65.53).
 - On Elliptic++ the older unguarded K=5 model catches slightly more illicit transactions (745.4 vs 736.6).
+- On Elliptic++, the alert threshold chosen on validation data is above the score of every normal test transaction, which is why the reported false-alarm rate at that threshold is exactly zero.
 - PaySim is a synthetic dataset that is trivially easy here (every model catches all frauds). It is kept only as a sanity check.
+
+### Earlier results
+
+The earlier results published on 2 January 2027 used a cached single-seed LightGBM on S-FFSD, both on its own and as the base for K=20 + guard. They are kept here for the record.
+
+| Dataset (seeds) | Model | Frauds caught (top 5%) | All FA / 1k | Calm-period FA / 1k | PR-AUC | Stage-3 weight alpha |
+|---|---|---:|---:|---:|---:|---:|
+| S-FFSD (10) | LightGBM (cached single-seed) | 154.0 | 36.92 | 0.61 | 0.6654 | - |
+| | K=20 + guard (cached single-seed base) | 253.0 | 38.17 | 0.30 | 0.8159 | - |
+
+Against this earlier cached-base K=20 + guard, the full system reduced overall false alarms by 35% (24.65 vs. 38.17 per 1,000) and had higher PR-AUC on 10/10 seeds. In top-5% frauds caught it had 3 wins / 3 ties / 4 losses, a small difference that was not statistically significant.
 
 ## Installation
 
@@ -99,7 +117,7 @@ python examples/train_ieee_cis.py --help # IEEE-CIS training script
 The model layers used in the paper are in `src/hybrid_fraud/`:
 `data/long_range_features.py`, `models/long_range.py`, `models/calm_guard.py`, and the dataset loaders in `data/`.
 
-The scripts that produced the five-dataset table above, the speed test and the standard-model comparisons are in [`scripts/reproduce/`](scripts/reproduce/). See [`scripts/reproduce/README.md`](scripts/reproduce/README.md) for how to set the data and output folders and what each script needs.
+The scripts that produced the original five-dataset results (including the earlier S-FFSD results above), the speed test and the standard-model comparisons are in [`scripts/reproduce/`](scripts/reproduce/). See [`scripts/reproduce/README.md`](scripts/reproduce/README.md) for how to set the data and output folders and what each script needs.
 
 Trained weights are not included.
 
